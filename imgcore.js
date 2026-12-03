@@ -199,4 +199,88 @@ async function stitchBitmaps(bitmaps, direction) {
         }
         return canvasToBlobP(canvas, 'image/png');
     }
+}function rowContentScores(bitmap) {
+  const H = bitmap.height;
+  const W = Math.min(bitmap.width, 160);
+  const scores = new Float32Array(H);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, 0, 0, W, H);
+
+  const data = ctx.getImageData(0, 0, W, H).data;
+
+  for (let y = 0; y < H; y++) {
+    let sum = 0;
+    for (let x = 1; x < W; x++) {
+      const idxCur = (y * W + x) * 4;
+      const idxPrev = (y * W + (x - 1)) * 4;
+      const gCur = 0.299 * data[idxCur] + 0.587 * data[idxCur + 1] + 0.114 * data[idxCur + 2];
+      const gPrev = 0.299 * data[idxPrev] + 0.587 * data[idxPrev + 1] + 0.114 * data[idxPrev + 2];
+      sum += Math.abs(gCur - gPrev);
+    }
+    scores[y] = W > 1 ? sum / (W - 1) : 0;
+  }
+
+  return scores;
+}
+
+function pickSmartCuts(scores, pageH) {
+  const H = scores.length;
+  const cuts = [];
+  let start = 0;
+
+  while (H - start > pageH) {
+    const nominal = start + pageH;
+    const lo = Math.floor(start + pageH * 0.55);
+    const hi = Math.min(Math.floor(start + pageH * 1.2), H - Math.floor(pageH * 0.3));
+    if (hi <= lo) break;
+
+    let minScore = Infinity;
+    let minY = lo;
+    for (let y = lo; y < hi; y++) {
+      if (scores[y] < minScore) {
+        minScore = scores[y];
+        minY = y;
+      }
+    }
+
+    let allHigh = true;
+    for (let y = lo; y < hi; y++) {
+      if (scores[y] <= 12) {
+        allHigh = false;
+        break;
+      }
+    }
+
+    const y = (minScore > 0 && allHigh) ? nominal : minY;
+    cuts.push(y);
+    start = y;
+  }
+
+  return cuts;
+}
+
+async function smartSliceBitmap(bitmap, pageH, overlap) {
+  const scores = rowContentScores(bitmap);
+  const cuts = pickSmartCuts(scores, pageH);
+
+  const starts = [0, ...cuts.map(y => Math.max(0, y - overlap))];
+  const ends = [...cuts, bitmap.height];
+
+  const blobs = [];
+  for (let i = 0; i < starts.length; i++) {
+    const sy = starts[i];
+    const sh = ends[i] - sy;
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, sy, bitmap.width, sh, 0, 0, bitmap.width, sh);
+    blobs.push(await canvasToBlobP(canvas, 'image/png'));
+  }
+
+  return blobs;
 }
