@@ -62,7 +62,7 @@
 <body>
 <div class="wrap">
   <div class="topbar"><button class="langBtn" id="langBtn">EN</button></div>
-  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.3</span></h1>
+  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.3.1</span></h1>
   <p class="sub" data-i18n="sub">离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。</p>
 
   <div class="tabs">
@@ -149,7 +149,7 @@
       <div class="crBox" id="crBox"><i class="h nw"></i><i class="h ne"></i><i class="h sw"></i><i class="h se"></i></div>
     </div>
     <div class="info" id="crInfo"></div>
-    <div class="clearRow"><button class="mini" id="crClear" data-i18n="clear_img">移除图片</button></div>
+    <div class="clearRow" id="crClearRow" hidden><button class="mini" id="crClear" data-i18n="clear_img">移除图片</button></div>
     <div class="hint" data-i18n="cr_drag_hint">选框可以拖动，拖四个角的小方块缩放；比例选好后选框会按比例走。</div>
     <div class="opt">
       <span class="fld"><span data-i18n="cr_ratio_label">裁剪比例：</span>
@@ -216,7 +216,7 @@
     <input type="file" id="slFiles" accept="image/*" hidden>
     <img class="preview" id="slPreview" alt="">
     <div class="info" id="slInfo"></div>
-    <div class="clearRow"><button class="mini" id="slClear" data-i18n="clear_img">移除图片</button></div>
+    <div class="clearRow" id="slClearRow" hidden><button class="mini" id="slClear" data-i18n="clear_img">移除图片</button></div>
     <div class="opt">
       <span class="fld"><span data-i18n="sl_mode_label">切法：</span>
       <select id="slMode">
@@ -234,7 +234,7 @@
     <div class="results" id="slResults"></div>
   </section>
 
-  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.3</footer>
+  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.3.1</footer>
 </div>
 
 <script>
@@ -801,6 +801,7 @@ document.querySelectorAll('.tab').forEach(t => {
       cur = { file: file, url: URL.createObjectURL(file), bmp: bmp };
       crPreview.src = cur.url;
       crStage.hidden = false;
+      document.getElementById('crClearRow').hidden = false;
       try { await crPreview.decode(); } catch (e) {}
       requestAnimationFrame(function () { placeBox(); });
       crGo.disabled = false;
@@ -817,6 +818,7 @@ document.querySelectorAll('.tab').forEach(t => {
     cur = null; frac = null; drag = null;
     crPreview.removeAttribute('src');
     crStage.hidden = true;
+    document.getElementById('crClearRow').hidden = true;
     crInfo.textContent = '';
     crResults.innerHTML = '';
     crGo.disabled = true;
@@ -928,6 +930,7 @@ document.querySelectorAll('.tab').forEach(t => {
         const bmp = await loadBitmap(file);
         cur = { file, url: URL.createObjectURL(file), bmp };
         slPreview.src = cur.url;
+        document.getElementById('slClearRow').hidden = false;
         slInfo.textContent = T('cr_info', { w: bmp.width, h: bmp.height, size: fmt(file.size) });
         slGo.disabled = false;
     }
@@ -960,6 +963,7 @@ document.querySelectorAll('.tab').forEach(t => {
         if (cur) URL.revokeObjectURL(cur.url);
         cur = null;
         slPreview.removeAttribute('src');
+        document.getElementById('slClearRow').hidden = true;
         slInfo.textContent = '';
         slResults.innerHTML = '';
         slGo.disabled = true;
