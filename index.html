@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YukiPix · 离线图片工具箱</title>
 <meta name="description" content="Offline image toolbox: convert, compress, resize, crop, stitch and slice images locally in your browser. No uploads. 离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部本地完成不上传。">
-<script src="imgcore.js"></script>
-<script src="sort.js"></script>
+<script src="imgcore.js?v=141"></script>
+<script src="sort.js?v=141"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: linear-gradient(180deg, #e8f4fd 0%, #f7fbfe 240px, #fdfefe 100%); color: #22303c; min-height: 100vh; }
@@ -65,7 +65,7 @@
 <body>
 <div class="wrap">
   <div class="topbar"><button class="langBtn" id="langBtn">EN</button></div>
-  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.4</span></h1>
+  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.4.1</span></h1>
   <p class="sub" data-i18n="sub">离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。</p>
 
   <div class="tabs">
@@ -260,7 +260,7 @@
     <div class="results" id="slResults"></div>
   </section>
 
-  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.4</footer>
+  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.4.1</footer>
 </div>
 
 <script>
@@ -298,7 +298,7 @@ function loadZip() {
   if (_zipPromise) return _zipPromise;
   _zipPromise = new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = 'vendor/jszip.min.js';
+    sc.src = 'vendor/jszip.min.js?v=141';
     sc.onload = () => resolve(window.JSZip);
     sc.onerror = () => { _zipPromise = null; reject(new Error('JSZip failed to load')); };
     document.head.appendChild(sc);
