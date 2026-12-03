@@ -1,0 +1,16 @@
+{
+  "name": "YukiPix · 离线图片工具箱",
+  "short_name": "YukiPix",
+  "description": "纯本地运行的图片工具：格式转换、压缩、裁剪、拼图、条漫切页，不上传任何图片。",
+  "lang": "zh-CN",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f7fbfe",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

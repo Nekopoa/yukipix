@@ -383,3 +383,87 @@ function parseExifTiff(v, t0) {
     return parts.length ? parts.join(' · ') : null;
   } catch (e) { return null; }
 }
+
+// 9. transformBitmap — rotate 90/270 or flip a bitmap/canvas
+async function transformBitmap(bmp, mode) {
+  if (!mode || mode === 'none') return bmp;
+  const swap = mode === 'rot90' || mode === 'rot270';
+  const c = document.createElement('canvas');
+  c.width = swap ? bmp.height : bmp.width;
+  c.height = swap ? bmp.width : bmp.height;
+  const ctx = c.getContext('2d');
+  ctx.save();
+  if (mode === 'rot90') { ctx.translate(c.width, 0); ctx.rotate(Math.PI / 2); }
+  else if (mode === 'rot270') { ctx.translate(0, c.height); ctx.rotate(-Math.PI / 2); }
+  else if (mode === 'flipH') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+  else if (mode === 'flipV') { ctx.translate(0, c.height); ctx.scale(1, -1); }
+  ctx.drawImage(bmp, 0, 0);
+  ctx.restore();
+  try { return await createImageBitmap(c); } catch (e) { return c; }
+}
+
+// 10. watermarkCanvas — draw a text watermark over a bitmap, returns canvas
+function watermarkCanvas(bmp, opts) {
+  const c = document.createElement('canvas');
+  c.width = bmp.width; c.height = bmp.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(bmp, 0, 0);
+  const fs = Math.max(12, Math.round(bmp.width * opts.sizePct / 100));
+  ctx.font = 'bold ' + fs + 'px sans-serif';
+  ctx.fillStyle = opts.color;
+  ctx.globalAlpha = opts.opacity;
+  const pad = fs * 0.8;
+  if (opts.pos === 'tile') {
+    ctx.save();
+    ctx.translate(bmp.width / 2, bmp.height / 2);
+    ctx.rotate(-Math.PI / 7);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const stepX = Math.max(40, ctx.measureText(opts.text).width + fs * 3);
+    const stepY = fs * 5;
+    const diag = Math.sqrt(bmp.width * bmp.width + bmp.height * bmp.height);
+    for (let y = -diag / 2; y <= diag / 2; y += stepY) {
+      for (let x = -diag / 2; x <= diag / 2; x += stepX) {
+        ctx.fillText(opts.text, x, y);
+      }
+    }
+    ctx.restore();
+  } else {
+    ctx.textBaseline = 'middle';
+    let x, y;
+    if (opts.pos === 'br') { ctx.textAlign = 'right'; x = bmp.width - pad; y = bmp.height - pad; }
+    else if (opts.pos === 'tl') { ctx.textAlign = 'left'; x = pad; y = pad; }
+    else { ctx.textAlign = 'center'; x = bmp.width / 2; y = bmp.height / 2; }
+    ctx.fillText(opts.text, x, y);
+  }
+  ctx.globalAlpha = 1;
+  return c;
+}
+
+// 11. redactRegion — mosaic or blur a rectangle on a canvas context (source px)
+function redactRegion(ctx, x, y, w, h, mode, strength) {
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+  w = Math.round(w); h = Math.round(h);
+  if (w < 2 || h < 2) return;
+  const t = document.createElement('canvas');
+  if (mode === 'mosaic') {
+    const block = Math.max(4, strength);
+    t.width = Math.max(1, Math.round(w / block));
+    t.height = Math.max(1, Math.round(h / block));
+    t.getContext('2d').drawImage(ctx.canvas, x, y, w, h, 0, 0, t.width, t.height);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(t, 0, 0, t.width, t.height, x, y, w, h);
+    ctx.restore();
+  } else {
+    t.width = w; t.height = h;
+    t.getContext('2d').drawImage(ctx.canvas, x, y, w, h, 0, 0, w, h);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.filter = 'blur(' + Math.max(2, Math.round(strength / 2)) + 'px)';
+    ctx.drawImage(t, x, y);
+    ctx.restore();
+  }
+}

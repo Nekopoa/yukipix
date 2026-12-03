@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>YukiPix · 离线图片工具箱</title>
 <meta name="description" content="Offline image toolbox: convert, compress, resize, crop, stitch and slice images locally in your browser. No uploads. 离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部本地完成不上传。">
-<script src="imgcore.js?v=150"></script>
-<script src="sort.js?v=150"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0ea5e9">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="imgcore.js?v=160"></script>
+<script src="sort.js?v=160"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: linear-gradient(180deg, #e8f4fd 0%, #f7fbfe 240px, #fdfefe 100%); color: #22303c; min-height: 100vh; }
@@ -68,16 +71,28 @@
 <div id="busyBar"></div>
 <div class="wrap">
   <div class="topbar"><button class="langBtn" id="langBtn">EN</button></div>
-  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.5</span></h1>
+  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.6</span></h1>
   <p class="sub" data-i18n="sub">离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。</p>
+  <div class="opt" style="justify-content:center;margin-top:10px;">
+    <span class="fld"><span data-i18n="name_mode_label">下载命名：</span>
+    <select id="nameMode">
+      <option value="orig" data-i18n="name_orig">原名</option>
+      <option value="suffix" data-i18n="name_suffix">原名+后缀</option>
+      <option value="seq" data-i18n="name_seq">序号（001、002…）</option>
+    </select></span>
+    <span class="fld"><input type="text" id="nameSuffix" value="-yuki" style="width:84px;"></span>
+  </div>
 
   <div class="tabs">
     <div class="tab on" data-p="convert" data-i18n="tab_convert">格式转换</div>
     <div class="tab" data-p="compress" data-i18n="tab_compress">压缩</div>
     <div class="tab" data-p="resize" data-i18n="tab_resize">改尺寸</div>
     <div class="tab" data-p="crop" data-i18n="tab_crop">裁剪</div>
+    <div class="tab" data-p="redact" data-i18n="tab_redact">打码</div>
+    <div class="tab" data-p="watermark" data-i18n="tab_watermark">水印</div>
     <div class="tab" data-p="stitch" data-i18n="tab_stitch">拼长图</div>
     <div class="tab" data-p="slice" data-i18n="tab_slice">条漫切页</div>
+    <div class="tab" data-p="grid9" data-i18n="tab_grid9">九宫格</div>
   </div>
 
   <section class="panel on" id="p-convert">
@@ -142,6 +157,14 @@
       <span class="fld"><span data-i18n="rs_h_label">高（px）：</span>
       <input type="number" id="rsH" min="1" max="20000" style="width:90px;"></span>
       <span class="fld"><label><input type="checkbox" id="rsLock" checked> <span data-i18n="rs_lock">锁定比例</span></label></span>
+      <span class="fld"><span data-i18n="rs_tf_label">变换：</span>
+      <select id="rsTransform">
+        <option value="none" data-i18n="rs_tf_none">无</option>
+        <option value="rot90" data-i18n="rs_tf_r90">右转 90°</option>
+        <option value="rot270" data-i18n="rs_tf_r270">左转 90°</option>
+        <option value="flipH" data-i18n="rs_tf_fh">水平翻转</option>
+        <option value="flipV" data-i18n="rs_tf_fv">垂直翻转</option>
+      </select></span>
     </div>
     <button class="go" id="rsGo" disabled data-i18n="go_process">开始处理</button>
     <div class="log" id="rsLog"></div>
@@ -183,6 +206,62 @@
     <button class="go" id="crGo" disabled data-i18n="go_crop">裁剪并生成</button>
     <div class="log" id="crLog"></div>
     <div class="results" id="crResults"></div>
+  </section>
+
+  <section class="panel" id="p-redact">
+    <div class="drop" id="rdDrop" data-i18n="drop_one">点击选择一张图片<br>也可以把图片拖到这里</div>
+    <input type="file" id="rdFiles" accept="image/*" hidden>
+    <div class="crStage" id="rdStage" hidden>
+      <img class="preview" id="rdPreview" alt="">
+      <div class="crDim" id="rdDimT"></div><div class="crDim" id="rdDimB"></div><div class="crDim" id="rdDimL"></div><div class="crDim" id="rdDimR"></div>
+      <div class="crBox" id="rdBox"><i class="h nw"></i><i class="h ne"></i><i class="h sw"></i><i class="h se"></i></div>
+    </div>
+    <div class="info" id="rdInfo"></div>
+    <div class="clearRow" id="rdClearRow" hidden><button class="mini" id="rdClear" data-i18n="clear_img">移除图片</button></div>
+    <div class="hint" data-i18n="rd_drag_hint">把选框拖到要遮住的地方，拖四个角缩放；点“应用打码”后可以继续框下一处。</div>
+    <div class="opt">
+      <span class="fld"><span data-i18n="rd_mode_label">方式：</span>
+      <select id="rdMode">
+        <option value="mosaic" data-i18n="rd_mosaic">马赛克</option>
+        <option value="blur" data-i18n="rd_blur">模糊</option>
+      </select></span>
+      <span class="fld"><span data-i18n="rd_strength_label">力度：</span>
+      <input type="range" id="rdStrength" min="6" max="80" value="20" style="width:110px;"> <span id="rdStrengthVal">20px</span></span>
+    </div>
+    <button class="go" id="rdApply" disabled data-i18n="rd_apply">应用打码</button>
+    <div class="log" id="rdLog"></div>
+    <div class="results" id="rdResults"></div>
+  </section>
+
+  <section class="panel" id="p-watermark">
+    <div class="drop" id="wmDrop" data-i18n="drop_images">点击选择图片（可多选）<br>也可以把图片拖到这里</div>
+    <input type="file" id="wmFiles" accept="image/*" multiple hidden>
+    <div class="grid" id="wmList"></div>
+    <div class="opt">
+      <span class="fld"><span data-i18n="wm_text_label">水印文字：</span>
+      <input type="text" id="wmText" placeholder="比如你的名字或 @账号" style="width:170px;"></span>
+      <span class="fld"><span data-i18n="wm_pos_label">位置：</span>
+      <select id="wmPos">
+        <option value="br" data-i18n="wm_pos_br">右下角</option>
+        <option value="center" data-i18n="pos_center">居中</option>
+        <option value="tl" data-i18n="wm_pos_tl">左上角</option>
+        <option value="tile" data-i18n="wm_pos_tile">平铺</option>
+      </select></span>
+      <span class="fld"><span data-i18n="wm_color_label">颜色：</span>
+      <select id="wmColor">
+        <option value="#ffffff" data-i18n="color_white">白色</option>
+        <option value="#000000" data-i18n="color_black">黑色</option>
+        <option value="#f43f5e" data-i18n="color_red">红色</option>
+        <option value="#38bdf8" data-i18n="color_blue">蓝色</option>
+      </select></span>
+      <span class="fld"><span data-i18n="wm_size_label">大小：</span>
+      <input type="range" id="wmSize" min="2" max="12" value="4" style="width:100px;"> <span id="wmSizeVal">4%</span></span>
+      <span class="fld"><span data-i18n="wm_opacity_label">不透明度：</span>
+      <input type="range" id="wmOpacity" min="10" max="100" value="60" style="width:100px;"> <span id="wmOpacityVal">60%</span></span>
+    </div>
+    <button class="go" id="wmGo" disabled data-i18n="go_process">开始处理</button>
+    <div class="log" id="wmLog"></div>
+    <div class="results" id="wmResults"></div>
   </section>
 
   <section class="panel" id="p-stitch">
@@ -265,11 +344,22 @@
     <div class="results" id="slResults"></div>
   </section>
 
-  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.5</footer>
+  <section class="panel" id="p-grid9">
+    <div class="drop" id="g9Drop" data-i18n="drop_one">点击选择一张图片<br>也可以把图片拖到这里</div>
+    <input type="file" id="g9Files" accept="image/*" hidden>
+    <div class="info" id="g9Info"></div>
+    <div class="clearRow" id="g9ClearRow" hidden><button class="mini" id="g9Clear" data-i18n="clear_img">移除图片</button></div>
+    <div class="hint" data-i18n="g9_hint">把图片平均切成 3×3 九块，按从左到右、从上到下的顺序编号，适合发九宫格。</div>
+    <button class="go" id="g9Go" disabled data-i18n="go_process">开始处理</button>
+    <div class="log" id="g9Log"></div>
+    <div class="results" id="g9Results"></div>
+  </section>
+
+  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.6</footer>
 </div>
 
 <script>
-const I18N = { zh: {"sub": "离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。", "tab_convert": "格式转换", "tab_compress": "压缩", "tab_resize": "改尺寸", "tab_crop": "裁剪", "tab_stitch": "拼长图", "tab_slice": "条漫切页", "drop_images": "点击选择图片（可多选）<br>也可以把图片拖到这里", "drop_one": "点击选择一张图片<br>也可以把图片拖到这里", "fmt_label": "目标格式：", "quality_label": "质量：", "go_convert": "开始转换", "go_process": "开始处理", "go_crop": "裁剪并生成", "go_stitch": "开始拼接", "go_slice": "开始切页", "cp_mode_label": "压缩方式：", "cp_mode_q": "按质量", "cp_mode_t": "压到目标大小", "cp_target_label": "目标大小（KB）：", "cp_line": "{name}：{from} → {to}", "done_count": "完成：共处理 {count} 个文件", "error_prefix": "出错了：{msg}", "rs_preset_label": "快捷：", "rs_preset_none": "无", "rs_w1440": "宽 1440（等比）", "rs_w1080": "宽 1080（等比）", "rs_w720": "宽 720（等比）", "rs_half": "缩小一半", "rs_double": "放大一倍", "rs_w_label": "宽（px）：", "rs_h_label": "高（px）：", "rs_lock": "锁定比例", "rs_need_size": "请先填写目标宽度或高度", "cr_ratio_label": "裁剪比例：", "cr_ratio_free": "自由（任意比例）", "cr_pos_label": "位置：", "pos_center": "居中", "pos_top": "靠上", "pos_bottom": "靠下", "pos_left": "靠左", "pos_right": "靠右", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "请先选择裁剪比例", "cr_drag_hint": "选框可以拖动，拖四个角的小方块缩放；比例选好后选框会按比例走。", "st_dir_label": "拼接方向：", "dir_v": "纵向（上下拼）", "dir_h": "横向（左右拼）", "drag_hint": "可拖动排序；也可先点选一张，再点目标位置，直接移过去", "clear_img": "移除图片", "st_base_label": "尺寸：", "st_base_max": "按最大（小图放大）", "st_base_min": "按最小（大图缩小）", "st_base_none": "原尺寸不缩放", "st_align_label": "对齐：", "st_align_center": "居中", "st_align_start": "靠左 / 靠上", "st_align_end": "靠右 / 靠下", "sl_pages_label": "按页数：", "sl_pages_any": "不指定", "sl_will_cut": "将切成 {count} 页（预览图上的虚线就是下刀位置）", "st_gap_label": "间隔（px）：", "st_bg_label": "背景：", "st_bg_white": "白色", "st_bg_black": "黑色", "st_bg_trans": "透明", "unsupported_fmt": "{name}：这个格式浏览器处理不了（比如 HEIC），请先转成 JPG/PNG 再试", "avif_no": "{name}：这个浏览器不支持导出 AVIF，已跳过", "sl_mode_label": "切法：", "sl_mode_eq": "等距切", "sl_mode_smart": "智能切（找空白处）", "sl_pageh_label": "每页高度（px）：", "sl_overlap_label": "重叠（px）：", "sl_hint": "重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。", "sl_done": "完成：共切成 {count} 页", "download": "下载", "zip_all": "全部打包 ZIP 下载", "footer": "所有处理都在本地完成，没有服务器接收你的图片。"}, en: {"sub": "Offline Image Toolbox: format conversion, compression, resizing, cropping, tiling, slicing pages—all done on your device, and images are not uploaded to any server.", "tab_convert": "format conversion", "tab_compress": "compress", "tab_resize": "resize", "tab_crop": "crop", "tab_stitch": "stitch", "tab_slice": "slice", "drop_images": "Click to select images (multiple allowed)<br>or drag images here", "drop_one": "Click to select one image<br>or drag images here", "fmt_label": "Target format:", "quality_label": "Quality:", "go_convert": "Start conversion", "go_process": "Start processing", "go_crop": "Crop and generate", "go_stitch": "Start stitching", "go_slice": "Start slicing", "cp_mode_label": "Compression method:", "cp_mode_q": "By quality", "cp_mode_t": "Shrink to target size", "cp_target_label": "Target size (KB):", "cp_line": "{name}：{from} → {to}", "done_count": "Done: processed {count} files", "error_prefix": "Error: {msg}", "rs_preset_label": "Quick presets:", "rs_preset_none": "None", "rs_w1440": "Width 1440 (aspect ratio)", "rs_w1080": "Width 1080 (aspect ratio)", "rs_w720": "Width 720 (aspect ratio)", "rs_half": "Shrink by half", "rs_double": "Enlarge by 2", "rs_w_label": "Width (px):", "rs_h_label": "Height (px):", "rs_lock": "Lock aspect ratio", "rs_need_size": "Please fill in target width or height first", "cr_ratio_label": "Crop ratio:", "cr_ratio_free": "Free (any ratio)", "cr_pos_label": "Position:", "pos_center": "Center", "pos_top": "Top", "pos_bottom": "Bottom", "pos_left": "Left", "pos_right": "Right", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "Please select a crop ratio first", "cr_drag_hint": "Drag the frame to move it, drag the corner squares to resize; with a ratio selected the frame keeps that ratio.", "st_dir_label": "Stitch direction:", "dir_v": "Vertical (stack vertically)", "dir_h": "Horizontal (arrange side by side)", "drag_hint": "You can drag to reorder; also you can select one image first, then click on the target position to move it there.", "clear_img": "Remove image", "st_base_label": "Size:", "st_base_max": "Match largest (upscale small)", "st_base_min": "Match smallest (downscale large)", "st_base_none": "Original size (no scaling)", "st_align_label": "Align:", "st_align_center": "Center", "st_align_start": "Left / Top", "st_align_end": "Right / Bottom", "sl_pages_label": "By pages:", "sl_pages_any": "Not set", "sl_will_cut": "Will cut into {count} pages (dashed lines on the preview show the cuts)", "st_gap_label": "Gap (px):", "st_bg_label": "Background:", "st_bg_white": "White", "st_bg_black": "Black", "st_bg_trans": "Transparent", "unsupported_fmt": "{name}: this format can't be processed by the browser (e.g. HEIC) — convert it to JPG/PNG first", "avif_no": "{name}: this browser can't export AVIF; skipped", "sl_mode_label": "Cut mode:", "sl_mode_eq": "Equal height", "sl_mode_smart": "Smart (cut at blank rows)", "sl_pageh_label": "Page height (px):", "sl_overlap_label": "Overlap (px):", "sl_hint": "Overlap lets adjacent pages share a small section of the image, preventing cuts in the middle of text; if you fear cutting off content, set 30–60.", "sl_done": "Done: cut into {count} pages", "download": "Download", "zip_all": "Download all as ZIP", "footer": "All processing is done locally; no server receives your images."} };
+const I18N = { zh: {"sub": "离线图片工具箱：格式转换、压缩、改尺寸、裁剪、打码、水印、拼长图、条漫切页、九宫格，全部在你这台设备上完成，图片不上传任何服务器。", "tab_convert": "格式转换", "tab_compress": "压缩", "tab_resize": "改尺寸", "tab_crop": "裁剪", "tab_stitch": "拼长图", "tab_slice": "条漫切页", "drop_images": "点击选择图片（可多选）<br>也可以把图片拖到这里", "drop_one": "点击选择一张图片<br>也可以把图片拖到这里", "fmt_label": "目标格式：", "quality_label": "质量：", "go_convert": "开始转换", "go_process": "开始处理", "go_crop": "裁剪并生成", "go_stitch": "开始拼接", "go_slice": "开始切页", "cp_mode_label": "压缩方式：", "cp_mode_q": "按质量", "cp_mode_t": "压到目标大小", "cp_target_label": "目标大小（KB）：", "cp_line": "{name}：{from} → {to}", "done_count": "完成：共处理 {count} 个文件", "error_prefix": "出错了：{msg}", "rs_preset_label": "快捷：", "rs_preset_none": "无", "rs_w1440": "宽 1440（等比）", "rs_w1080": "宽 1080（等比）", "rs_w720": "宽 720（等比）", "rs_half": "缩小一半", "rs_double": "放大一倍", "rs_w_label": "宽（px）：", "rs_h_label": "高（px）：", "rs_lock": "锁定比例", "rs_need_size": "请先填写目标宽度或高度", "cr_ratio_label": "裁剪比例：", "cr_ratio_free": "自由（任意比例）", "cr_pos_label": "位置：", "pos_center": "居中", "pos_top": "靠上", "pos_bottom": "靠下", "pos_left": "靠左", "pos_right": "靠右", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "请先选择裁剪比例", "cr_drag_hint": "选框可以拖动，拖四个角的小方块缩放；比例选好后选框会按比例走。", "st_dir_label": "拼接方向：", "dir_v": "纵向（上下拼）", "dir_h": "横向（左右拼）", "drag_hint": "可拖动排序；也可先点选一张，再点目标位置，直接移过去", "clear_img": "移除图片", "st_base_label": "尺寸：", "st_base_max": "按最大（小图放大）", "st_base_min": "按最小（大图缩小）", "st_base_none": "原尺寸不缩放", "st_align_label": "对齐：", "st_align_center": "居中", "st_align_start": "靠左 / 靠上", "st_align_end": "靠右 / 靠下", "sl_pages_label": "按页数：", "sl_pages_any": "不指定", "sl_will_cut": "将切成 {count} 页（预览图上的虚线就是下刀位置）", "st_gap_label": "间隔（px）：", "st_bg_label": "背景：", "st_bg_white": "白色", "st_bg_black": "黑色", "st_bg_trans": "透明", "unsupported_fmt": "{name}：这个格式浏览器处理不了（比如 HEIC），请先转成 JPG/PNG 再试", "avif_no": "{name}：这个浏览器不支持导出 AVIF，已跳过", "tab_redact": "打码", "tab_watermark": "水印", "tab_grid9": "九宫格", "name_mode_label": "下载命名：", "name_orig": "原名", "name_suffix": "原名+后缀", "name_seq": "序号（001、002…）", "rd_drag_hint": "把选框拖到要遮住的地方，拖四个角缩放；点“应用打码”后可以继续框下一处。", "rd_mode_label": "方式：", "rd_mosaic": "马赛克", "rd_blur": "模糊", "rd_strength_label": "力度：", "rd_apply": "应用打码", "rd_done": "已应用一处打码，可以继续框选下一处，满意了点上面的下载即可", "wm_text_label": "水印文字：", "wm_pos_label": "位置：", "wm_pos_br": "右下角", "wm_pos_tl": "左上角", "wm_pos_tile": "平铺", "wm_color_label": "颜色：", "color_white": "白色", "color_black": "黑色", "color_red": "红色", "color_blue": "蓝色", "wm_size_label": "大小：", "wm_opacity_label": "不透明度：", "wm_need_text": "请先输入水印文字", "rs_tf_label": "变换：", "rs_tf_none": "无", "rs_tf_r90": "右转 90°", "rs_tf_r270": "左转 90°", "rs_tf_fh": "水平翻转", "rs_tf_fv": "垂直翻转", "g9_hint": "把图片平均切成 3×3 九块，按从左到右、从上到下的顺序编号，适合发九宫格。", "sl_mode_label": "切法：", "sl_mode_eq": "等距切", "sl_mode_smart": "智能切（找空白处）", "sl_pageh_label": "每页高度（px）：", "sl_overlap_label": "重叠（px）：", "sl_hint": "重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。", "sl_done": "完成：共切成 {count} 页", "download": "下载", "zip_all": "全部打包 ZIP 下载", "footer": "所有处理都在本地完成，没有服务器接收你的图片。"}, en: {"sub": "Offline Image Toolbox: convert, compress, resize, crop, redact, watermark, stitch, slice and 3×3 grids — all done on your device, images are never uploaded.", "tab_convert": "format conversion", "tab_compress": "compress", "tab_resize": "resize", "tab_crop": "crop", "tab_stitch": "stitch", "tab_slice": "slice", "drop_images": "Click to select images (multiple allowed)<br>or drag images here", "drop_one": "Click to select one image<br>or drag images here", "fmt_label": "Target format:", "quality_label": "Quality:", "go_convert": "Start conversion", "go_process": "Start processing", "go_crop": "Crop and generate", "go_stitch": "Start stitching", "go_slice": "Start slicing", "cp_mode_label": "Compression method:", "cp_mode_q": "By quality", "cp_mode_t": "Shrink to target size", "cp_target_label": "Target size (KB):", "cp_line": "{name}：{from} → {to}", "done_count": "Done: processed {count} files", "error_prefix": "Error: {msg}", "rs_preset_label": "Quick presets:", "rs_preset_none": "None", "rs_w1440": "Width 1440 (aspect ratio)", "rs_w1080": "Width 1080 (aspect ratio)", "rs_w720": "Width 720 (aspect ratio)", "rs_half": "Shrink by half", "rs_double": "Enlarge by 2", "rs_w_label": "Width (px):", "rs_h_label": "Height (px):", "rs_lock": "Lock aspect ratio", "rs_need_size": "Please fill in target width or height first", "cr_ratio_label": "Crop ratio:", "cr_ratio_free": "Free (any ratio)", "cr_pos_label": "Position:", "pos_center": "Center", "pos_top": "Top", "pos_bottom": "Bottom", "pos_left": "Left", "pos_right": "Right", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "Please select a crop ratio first", "cr_drag_hint": "Drag the frame to move it, drag the corner squares to resize; with a ratio selected the frame keeps that ratio.", "st_dir_label": "Stitch direction:", "dir_v": "Vertical (stack vertically)", "dir_h": "Horizontal (arrange side by side)", "drag_hint": "You can drag to reorder; also you can select one image first, then click on the target position to move it there.", "clear_img": "Remove image", "st_base_label": "Size:", "st_base_max": "Match largest (upscale small)", "st_base_min": "Match smallest (downscale large)", "st_base_none": "Original size (no scaling)", "st_align_label": "Align:", "st_align_center": "Center", "st_align_start": "Left / Top", "st_align_end": "Right / Bottom", "sl_pages_label": "By pages:", "sl_pages_any": "Not set", "sl_will_cut": "Will cut into {count} pages (dashed lines on the preview show the cuts)", "st_gap_label": "Gap (px):", "st_bg_label": "Background:", "st_bg_white": "White", "st_bg_black": "Black", "st_bg_trans": "Transparent", "unsupported_fmt": "{name}: this format can't be processed by the browser (e.g. HEIC) — convert it to JPG/PNG first", "avif_no": "{name}: this browser can't export AVIF; skipped", "tab_redact": "Redact", "tab_watermark": "Watermark", "tab_grid9": "Grid 3×3", "name_mode_label": "Download names:", "name_orig": "Original", "name_suffix": "Original + suffix", "name_seq": "Sequence (001, 002…)", "rd_drag_hint": "Drag the frame over what you want to hide; drag the corners to resize. After applying, you can frame the next spot.", "rd_mode_label": "Mode:", "rd_mosaic": "Mosaic", "rd_blur": "Blur", "rd_strength_label": "Strength:", "rd_apply": "Apply redaction", "rd_done": "Applied. Frame the next spot, or download the result above.", "wm_text_label": "Watermark text:", "wm_pos_label": "Position:", "wm_pos_br": "Bottom right", "wm_pos_tl": "Top left", "wm_pos_tile": "Tile", "wm_color_label": "Color:", "color_white": "White", "color_black": "Black", "color_red": "Red", "color_blue": "Blue", "wm_size_label": "Size:", "wm_opacity_label": "Opacity:", "wm_need_text": "Please enter watermark text first", "rs_tf_label": "Transform:", "rs_tf_none": "None", "rs_tf_r90": "Rotate right 90°", "rs_tf_r270": "Rotate left 90°", "rs_tf_fh": "Flip horizontal", "rs_tf_fv": "Flip vertical", "g9_hint": "Cuts the image into a 3×3 grid, numbered left-to-right, top-to-bottom — handy for social grid posts.", "sl_mode_label": "Cut mode:", "sl_mode_eq": "Equal height", "sl_mode_smart": "Smart (cut at blank rows)", "sl_pageh_label": "Page height (px):", "sl_overlap_label": "Overlap (px):", "sl_hint": "Overlap lets adjacent pages share a small section of the image, preventing cuts in the middle of text; if you fear cutting off content, set 30–60.", "sl_done": "Done: cut into {count} pages", "download": "Download", "zip_all": "Download all as ZIP", "footer": "All processing is done locally; no server receives your images."} };
 let lang = localStorage.getItem('yukipix-lang') || 'zh';
 function T(key, params) {
   let s = (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
@@ -291,12 +381,12 @@ function fmtErr(name, e) {
 let busyCount = 0;
 function busyStart() { busyCount++; const b = document.getElementById('busyBar'); if (b) b.style.display = 'block'; document.body.style.cursor = 'progress'; }
 function busyEnd() { busyCount = Math.max(0, busyCount - 1); if (!busyCount) { const b = document.getElementById('busyBar'); if (b) b.style.display = 'none'; document.body.style.cursor = ''; } }
-['loadBitmap', 'reencode', 'compressToTarget', 'sliceBitmap', 'smartSliceBitmap', 'stitchBitmaps'].forEach(function (fn) {
+['loadBitmap', 'reencode', 'compressToTarget', 'sliceBitmap', 'smartSliceBitmap', 'stitchBitmaps', 'transformBitmap'].forEach(function (fn) {
   const orig = window[fn];
   if (typeof orig !== 'function') return;
   window[fn] = async function () { busyStart(); try { return await orig.apply(null, arguments); } finally { busyEnd(); } };
 });
-const OPT_IDS = ['cvFmt', 'cvQ', 'cpMode', 'cpQ', 'cpTargetKB', 'rsLock', 'crRatio', 'crPos', 'stDir', 'stFmt', 'stBase', 'stAlign', 'stGap', 'stBg', 'slMode', 'slPageH', 'slOverlap'];
+const OPT_IDS = ['cvFmt', 'cvQ', 'cpMode', 'cpQ', 'cpTargetKB', 'rsLock', 'rsTransform', 'crRatio', 'crPos', 'stDir', 'stFmt', 'stBase', 'stAlign', 'stGap', 'stBg', 'slMode', 'slPageH', 'slOverlap', 'rdMode', 'rdStrength', 'wmText', 'wmPos', 'wmColor', 'wmSize', 'wmOpacity', 'nameMode', 'nameSuffix'];
 function initOptMemory() {
   OPT_IDS.forEach(function (id) {
     const el = document.getElementById(id);
@@ -342,6 +432,18 @@ function loadZip() {
 
 function renderResults(el, files) {
   el.innerHTML = '';
+  const nmEl = document.getElementById('nameMode');
+  const nmMode = nmEl ? nmEl.value : 'orig';
+  if (nmMode !== 'orig' && files.length) {
+    const sufEl = document.getElementById('nameSuffix');
+    const suf = sufEl && sufEl.value ? sufEl.value : '-yuki';
+    files = files.map((f, i) => {
+      const dot = f.name.lastIndexOf('.');
+      const base = dot > 0 ? f.name.slice(0, dot) : f.name;
+      const ext = dot > 0 ? f.name.slice(dot) : '';
+      return { name: nmMode === 'suffix' ? base + suf + ext : String(i + 1).padStart(3, '0') + ext, blob: f.blob };
+    });
+  }
   files.forEach(f => {
     const row = document.createElement('div');
     row.className = 'ritem';
@@ -665,6 +767,7 @@ document.querySelectorAll('.tab').forEach(t => {
   const rsW = document.getElementById('rsW');
   const rsH = document.getElementById('rsH');
   const rsLock = document.getElementById('rsLock');
+  const rsTransform = document.getElementById('rsTransform');
   const rsGo = document.getElementById('rsGo');
   const rsLog = document.getElementById('rsLog');
   const rsResults = document.getElementById('rsResults');
@@ -777,14 +880,15 @@ document.querySelectorAll('.tab').forEach(t => {
     const preset = rsPreset.value;
     const W = parseInt(rsW.value) || 0;
     const H = parseInt(rsH.value) || 0;
-    if (preset !== 'half' && preset !== 'double' && !W && !H) {
+    if (preset !== 'half' && preset !== 'double' && !W && !H && rsTransform.value === 'none') {
       logger('rsLog').say(T('rs_need_size'));
       return;
     }
     const out = [];
     for (const item of items) {
       try {
-        const bmp = await loadBitmap(item.file);
+        let bmp = await loadBitmap(item.file);
+        if (rsTransform.value !== 'none') bmp = await transformBitmap(bmp, rsTransform.value);
         let tw, th;
         if (preset === 'half' || preset === 'double') {
           const factor = preset === 'half' ? 0.5 : 2;
@@ -800,6 +904,7 @@ document.querySelectorAll('.tab').forEach(t => {
           th = H;
           tw = Math.round(bmp.width * H / bmp.height);
         }
+        if (tw === undefined) { tw = bmp.width; th = bmp.height; }
         const type = item.file.type === 'image/png' ? 'image/png' : (item.file.type === 'image/webp' ? 'image/webp' : 'image/jpeg');
         const quality = 0.92;
         const blob = await reencode(bmp, type, quality, tw, th);
@@ -1281,6 +1386,265 @@ stGo.addEventListener('click', async () => {
 render();
 })();
 
+// ---------- Redact ----------
+(function () {
+  const G = (id) => document.getElementById(id);
+  const rdDrop = G('rdDrop'), rdFiles = G('rdFiles'), rdStage = G('rdStage'), rdPreview = G('rdPreview'),
+    rdBox = G('rdBox'), rdInfo = G('rdInfo'), rdClear = G('rdClear'), rdMode = G('rdMode'),
+    rdStrength = G('rdStrength'), rdStrengthVal = G('rdStrengthVal'), rdApply = G('rdApply'), rdResults = G('rdResults');
+  const dims = { t: G('rdDimT'), b: G('rdDimB'), l: G('rdDimL'), r: G('rdDimR') };
+  const log = logger('rdLog');
+  let cur = null;
+  let frac = null;
+  let box = { x: 0, y: 0, w: 0, h: 0 };
+  let drag = null;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function stageSize() { return { w: rdPreview.clientWidth, h: rdPreview.clientHeight }; }
+  function applyBox() {
+    const ss = stageSize();
+    if (!ss.w) return;
+    rdBox.style.left = box.x + 'px'; rdBox.style.top = box.y + 'px';
+    rdBox.style.width = box.w + 'px'; rdBox.style.height = box.h + 'px';
+    dims.t.style.cssText = 'left:0;top:0;width:' + ss.w + 'px;height:' + box.y + 'px;';
+    dims.b.style.cssText = 'left:0;top:' + (box.y + box.h) + 'px;width:' + ss.w + 'px;height:' + Math.max(0, ss.h - box.y - box.h) + 'px;';
+    dims.l.style.cssText = 'left:0;top:' + box.y + 'px;width:' + box.x + 'px;height:' + box.h + 'px;';
+    dims.r.style.cssText = 'left:' + (box.x + box.w) + 'px;top:' + box.y + 'px;width:' + Math.max(0, ss.w - box.x - box.w) + 'px;height:' + box.h + 'px;';
+    if (cur) {
+      const s = cur.canvas.width / ss.w;
+      rdInfo.textContent = T('cr_info', { w: cur.canvas.width, h: cur.canvas.height, size: fmt(cur.file.size) }) + ' · ' + Math.round(box.w * s) + ' × ' + Math.round(box.h * s);
+    }
+  }
+  function syncFrac() { const ss = stageSize(); if (ss.w && ss.h) frac = { x: box.x / ss.w, y: box.y / ss.h, w: box.w / ss.w, h: box.h / ss.h }; }
+  function placeDefault() {
+    const ss = stageSize();
+    if (!ss.w) return;
+    box = { x: Math.round(ss.w * 0.3), y: Math.round(ss.h * 0.35), w: Math.round(ss.w * 0.4), h: Math.round(ss.h * 0.25) };
+    applyBox(); syncFrac();
+  }
+  async function loadOne(file) {
+    try {
+      const bmp = await loadBitmap(file);
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      if (cur && cur.dispUrl) URL.revokeObjectURL(cur.dispUrl);
+      const u = URL.createObjectURL(file);
+      cur = { file: file, canvas: c, dispUrl: u };
+      rdPreview.src = u;
+      rdStage.hidden = false;
+      G('rdClearRow').hidden = false;
+      rdApply.disabled = false;
+      rdResults.innerHTML = '';
+      rdPreview.onload = function () { placeDefault(); };
+      if (rdPreview.complete && rdPreview.naturalWidth) placeDefault();
+    } catch (e) { log.say(fmtErr(file.name, e), true); }
+  }
+  rdDrop.addEventListener('click', function () { rdFiles.click(); });
+  rdFiles.addEventListener('change', function () { if (rdFiles.files.length > 0) { loadOne(rdFiles.files[0]); rdFiles.value = ''; } });
+  rdDrop.addEventListener('dragover', function (e) { e.preventDefault(); });
+  rdDrop.addEventListener('drop', function (e) { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadOne(f); });
+  rdClear.addEventListener('click', function () {
+    if (cur && cur.dispUrl) URL.revokeObjectURL(cur.dispUrl);
+    cur = null; frac = null; drag = null;
+    rdPreview.removeAttribute('src');
+    rdStage.hidden = true;
+    G('rdClearRow').hidden = true;
+    rdInfo.textContent = '';
+    rdResults.innerHTML = '';
+    rdApply.disabled = true;
+  });
+  window.addEventListener('resize', function () {
+    if (!cur || !frac) return;
+    requestAnimationFrame(function () {
+      const ss = stageSize();
+      if (!ss.w || !ss.h) return;
+      box = { x: frac.x * ss.w, y: frac.y * ss.h, w: frac.w * ss.w, h: frac.h * ss.h };
+      applyBox();
+    });
+  });
+  rdBox.addEventListener('pointerdown', function (e) {
+    if (!cur) return;
+    e.preventDefault();
+    let mode = 'move';
+    if (e.target.classList.contains('h')) {
+      if (e.target.classList.contains('nw')) mode = 'nw';
+      else if (e.target.classList.contains('ne')) mode = 'ne';
+      else if (e.target.classList.contains('sw')) mode = 'sw';
+      else if (e.target.classList.contains('se')) mode = 'se';
+    }
+    drag = { mode: mode, startX: e.clientX, startY: e.clientY, sb: { x: box.x, y: box.y, w: box.w, h: box.h } };
+    try { rdBox.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  rdBox.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    const ss = stageSize();
+    const dx = e.clientX - drag.startX, dy = e.clientY - drag.startY;
+    const sb = drag.sb;
+    if (drag.mode === 'move') {
+      box.x = clamp(sb.x + dx, 0, ss.w - sb.w);
+      box.y = clamp(sb.y + dy, 0, ss.h - sb.h);
+      box.w = sb.w; box.h = sb.h;
+    } else {
+      let fx, fy, dirX, dirY;
+      if (drag.mode === 'se') { fx = sb.x; fy = sb.y; dirX = 1; dirY = 1; }
+      else if (drag.mode === 'sw') { fx = sb.x + sb.w; fy = sb.y; dirX = -1; dirY = 1; }
+      else if (drag.mode === 'ne') { fx = sb.x; fy = sb.y + sb.h; dirX = 1; dirY = -1; }
+      else { fx = sb.x + sb.w; fy = sb.y + sb.h; dirX = -1; dirY = -1; }
+      const maxW = dirX > 0 ? ss.w - fx : fx;
+      const maxH = dirY > 0 ? ss.h - fy : fy;
+      const nw = clamp(sb.w + dirX * dx, 16, Math.max(16, maxW));
+      const nh = clamp(sb.h + dirY * dy, 16, Math.max(16, maxH));
+      box.w = nw; box.h = nh;
+      box.x = dirX > 0 ? fx : fx - nw;
+      box.y = dirY > 0 ? fy : fy - nh;
+    }
+    applyBox(); syncFrac();
+  });
+  function endDrag() { drag = null; }
+  rdBox.addEventListener('pointerup', endDrag);
+  rdBox.addEventListener('pointercancel', endDrag);
+  rdStrength.addEventListener('input', function () { rdStrengthVal.textContent = rdStrength.value + 'px'; });
+  rdApply.addEventListener('click', async function () {
+    if (!cur) return;
+    const ss = stageSize();
+    const s = cur.canvas.width / ss.w;
+    redactRegion(cur.canvas.getContext('2d'), box.x * s, box.y * s, box.w * s, box.h * s, rdMode.value, Number(rdStrength.value));
+    const type = cur.file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await canvasToBlobP(cur.canvas, type, 0.92);
+    if (cur.dispUrl) URL.revokeObjectURL(cur.dispUrl);
+    cur.dispUrl = URL.createObjectURL(blob);
+    rdPreview.onload = function () { applyBox(); };
+    rdPreview.src = cur.dispUrl;
+    const ext = type === 'image/png' ? 'png' : 'jpg';
+    renderResults(rdResults, [{ name: baseOf(cur.file) + '-redacted.' + ext, blob: blob }]);
+    log.say(T('rd_done'));
+  });
+})();
+
+// ---------- Watermark ----------
+(function () {
+  const G = (id) => document.getElementById(id);
+  const items = [];
+  const listEl = G('wmList'), dropEl = G('wmDrop'), fileInput = G('wmFiles'),
+    wmText = G('wmText'), wmPos = G('wmPos'), wmColor = G('wmColor'),
+    wmSize = G('wmSize'), wmSizeVal = G('wmSizeVal'), wmOpacity = G('wmOpacity'), wmOpacityVal = G('wmOpacityVal'),
+    wmGo = G('wmGo'), wmResults = G('wmResults');
+  const log = logger('wmLog');
+  function renderList() {
+    listEl.innerHTML = '';
+    items.forEach(function (it, i) {
+      const card = document.createElement('div');
+      card.style.cssText = 'position:relative;border:1px solid #dbe9f4;border-radius:8px;padding:6px;background:#fff;text-align:center;';
+      const img = document.createElement('img');
+      img.src = it.url;
+      img.style.cssText = 'height:90px;object-fit:contain;max-width:100%;';
+      const nameDiv = document.createElement('div');
+      nameDiv.textContent = baseOf(it.file);
+      nameDiv.style.cssText = 'font-size:12px;word-break:break-all;';
+      const sizeDiv = document.createElement('div');
+      sizeDiv.textContent = fmt(it.file.size);
+      sizeDiv.style.cssText = 'font-size:12px;color:gray;';
+      const dimDiv = document.createElement('div');
+      dimDiv.style.cssText = 'font-size:12px;color:gray;';
+      const probe = new Image();
+      probe.onload = () => { dimDiv.textContent = probe.naturalWidth + ' × ' + probe.naturalHeight; };
+      probe.src = it.url;
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '✕';
+      removeBtn.style.cssText = 'position:absolute;top:0;right:0;border:none;background:transparent;cursor:pointer;';
+      removeBtn.addEventListener('click', () => {
+        URL.revokeObjectURL(it.url);
+        items.splice(i, 1);
+        renderList();
+      });
+      card.append(img, nameDiv, sizeDiv, dimDiv, removeBtn);
+      listEl.appendChild(card);
+    });
+    wmGo.disabled = items.length === 0;
+  }
+  function addFiles(fl) {
+    for (const f of fl) {
+      if (!f.type.startsWith('image/')) continue;
+      items.push({ file: f, url: URL.createObjectURL(f) });
+    }
+    renderList();
+  }
+  dropEl.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  dropEl.addEventListener('dragover', (e) => e.preventDefault());
+  dropEl.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+  wmSize.addEventListener('input', () => { wmSizeVal.textContent = wmSize.value + '%'; });
+  wmOpacity.addEventListener('input', () => { wmOpacityVal.textContent = wmOpacity.value + '%'; });
+  wmGo.addEventListener('click', async () => {
+    const text = wmText.value.trim();
+    if (!text) { log.say(T('wm_need_text')); return; }
+    const out = [];
+    for (const item of items) {
+      try {
+        const bmp = await loadBitmap(item.file);
+        const c = watermarkCanvas(bmp, { text: text, sizePct: Number(wmSize.value), opacity: Number(wmOpacity.value) / 100, color: wmColor.value, pos: wmPos.value });
+        const type = item.file.type === 'image/png' ? 'image/png' : (item.file.type === 'image/webp' ? 'image/webp' : 'image/jpeg');
+        const blob = await canvasToBlobP(c, type, 0.92);
+        const ext = type.split('/')[1] === 'jpeg' ? 'jpg' : type.split('/')[1];
+        out.push({ name: baseOf(item.file) + '-wm.' + ext, blob: blob });
+      } catch (e) {
+        log.say(fmtErr(item.file.name, e), true);
+      }
+    }
+    renderResults(wmResults, out);
+    log.say(T('done_count', { count: out.length }));
+  });
+})();
+
+// ---------- Grid 9 ----------
+(function () {
+  const G = (id) => document.getElementById(id);
+  const g9Drop = G('g9Drop'), g9Files = G('g9Files'), g9Info = G('g9Info'),
+    g9Clear = G('g9Clear'), g9Go = G('g9Go'), g9Results = G('g9Results');
+  const log = logger('g9Log');
+  let cur = null;
+  async function loadOne(file) {
+    try {
+      const bmp = await loadBitmap(file);
+      cur = { file: file, bmp: bmp };
+      g9Info.textContent = T('cr_info', { w: bmp.width, h: bmp.height, size: fmt(file.size) });
+      readExifSummary(file).then(function (s2) { if (s2 && cur && cur.file === file) g9Info.textContent += ' · ' + s2; });
+      G('g9ClearRow').hidden = false;
+      g9Go.disabled = false;
+      g9Results.innerHTML = '';
+    } catch (e) { log.say(fmtErr(file.name, e), true); }
+  }
+  g9Drop.addEventListener('click', function () { g9Files.click(); });
+  g9Files.addEventListener('change', function () { if (g9Files.files.length > 0) { loadOne(g9Files.files[0]); g9Files.value = ''; } });
+  g9Drop.addEventListener('dragover', function (e) { e.preventDefault(); });
+  g9Drop.addEventListener('drop', function (e) { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadOne(f); });
+  g9Clear.addEventListener('click', function () {
+    cur = null;
+    g9Info.textContent = '';
+    g9Results.innerHTML = '';
+    G('g9ClearRow').hidden = true;
+    g9Go.disabled = true;
+  });
+  g9Go.addEventListener('click', async function () {
+    if (!cur) return;
+    const tw = Math.floor(cur.bmp.width / 3), th = Math.floor(cur.bmp.height / 3);
+    if (tw < 1 || th < 1) { log.say(T('error_prefix', { msg: 'image too small' }), true); return; }
+    const out = [];
+    for (let r = 0; r < 3; r++) {
+      for (let cI = 0; cI < 3; cI++) {
+        const cv = document.createElement('canvas');
+        cv.width = tw; cv.height = th;
+        cv.getContext('2d').drawImage(cur.bmp, cI * tw, r * th, tw, th, 0, 0, tw, th);
+        const blob = await canvasToBlobP(cv, 'image/png');
+        out.push({ name: baseOf(cur.file) + '-' + (r * 3 + cI + 1) + '.png', blob: blob });
+      }
+    }
+    renderResults(g9Results, out);
+    log.say(T('done_count', { count: out.length }));
+  });
+})();
+
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js'); } catch (e) {} }
 initOptMemory();
 applyLang();
 </script>
