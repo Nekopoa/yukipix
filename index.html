@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YukiPix · 离线图片工具箱</title>
+<meta name="description" content="Offline image toolbox: convert, compress, resize, crop, stitch and slice images locally in your browser. No uploads. 离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部本地完成不上传。">
+<script src="imgcore.js"></script>
+<script src="sort.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: linear-gradient(180deg, #e8f4fd 0%, #f7fbfe 240px, #fdfefe 100%); color: #22303c; min-height: 100vh; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 48px; }
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 2px; }
+  .langBtn { border: 1px solid #bae6fd; background: #fff; color: #0284c7; border-radius: 999px; padding: 4px 14px; font-size: 13px; cursor: pointer; box-shadow: 0 1px 4px rgba(56,189,248,.15); }
+  h1 { font-size: 27px; margin: 2px 0 6px; letter-spacing: .3px; }
+  h1 .logo { color: #38bdf8; }
+  .badge { display: inline-block; background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #fff; font-size: 12px; border-radius: 999px; padding: 2px 10px; vertical-align: 5px; margin-left: 8px; }
+  .sub { color: #5b7285; font-size: 14px; line-height: 1.65; margin: 0 0 18px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tab { border: 1px solid #d9ecf8; background: #fff; color: #33566e; border-radius: 999px; padding: 8px 18px; font-size: 14px; cursor: pointer; box-shadow: 0 1px 4px rgba(56,189,248,.10); transition: all .15s; }
+  .tab:hover { border-color: #7dd3fc; }
+  .tab.on { background: linear-gradient(135deg, #38bdf8, #0ea5e9); border-color: #0ea5e9; color: #fff; font-weight: 600; }
+  .panel { display: none; background: #fff; border: 1px solid #e2eef7; border-radius: 18px; padding: 20px; box-shadow: 0 6px 24px rgba(56,189,248,.08); }
+  .panel.on { display: block; }
+  .drop { border: 2px dashed #7dd3fc; background: #f0f9ff; border-radius: 14px; padding: 28px 12px; text-align: center; color: #0369a1; font-size: 15px; cursor: pointer; line-height: 1.7; }
+  .drop:hover { background: #e0f2fe; }
+  .opt { margin: 14px 0 0; font-size: 14px; color: #33566e; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  select, input[type="number"] { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; background: #fff; }
+  input[type="range"] { accent-color: #0ea5e9; }
+  .go { margin-top: 18px; background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #fff; border: 0; border-radius: 999px; padding: 12px 30px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(14,165,233,.35); }
+  .go:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
+  .log { margin-top: 14px; font-size: 13px; color: #47637a; white-space: pre-wrap; line-height: 1.7; }
+  .log .err { color: #dc2626; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 14px; }
+  .frow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #e2eef7; border-radius: 10px; margin-top: 8px; flex-wrap: wrap; background: #fff; }
+  .dragging { opacity: 0.55; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  button.mini { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 3px 10px; font-size: 12px; cursor: pointer; color: #33566e; }
+  button.mini:hover { border-color: #7dd3fc; }
+  .posbadge { position: absolute; top: 4px; left: 4px; background: #0ea5e9; color: #fff; border-radius: 50%; width: 20px; height: 20px; line-height: 20px; font-size: 12px; text-align: center; }
+  .results { margin-top: 14px; }
+  .results .ritem { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid #e2eef7; border-radius: 10px; margin-top: 8px; font-size: 13px; flex-wrap: wrap; }
+  .results a.dl { color: #0284c7; font-weight: 600; text-decoration: none; }
+  .preview { max-width: 100%; max-height: 320px; display: block; margin: 14px auto 0; border-radius: 10px; border: 1px solid #e2eef7; }
+  .info { font-size: 13px; color: #47637a; margin-top: 10px; text-align: center; }
+  .hint { font-size: 12px; color: #8aa3b5; margin-top: 10px; }
+  footer { text-align: center; color: #8aa3b5; font-size: 12px; margin-top: 30px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><button class="langBtn" id="langBtn">EN</button></div>
+  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.0</span></h1>
+  <p class="sub" data-i18n="sub">离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。</p>
+
+  <div class="tabs">
+    <div class="tab on" data-p="convert" data-i18n="tab_convert">格式转换</div>
+    <div class="tab" data-p="compress" data-i18n="tab_compress">压缩</div>
+    <div class="tab" data-p="resize" data-i18n="tab_resize">改尺寸</div>
+    <div class="tab" data-p="crop" data-i18n="tab_crop">裁剪</div>
+    <div class="tab" data-p="stitch" data-i18n="tab_stitch">拼长图</div>
+    <div class="tab" data-p="slice" data-i18n="tab_slice">条漫切页</div>
+  </div>
+
+  <section class="panel on" id="p-convert">
+    <div class="drop" id="cvDrop" data-i18n="drop_images">点击选择图片（可多选）<br>也可以把图片拖到这里</div>
+    <input type="file" id="cvFiles" accept="image/*" multiple hidden>
+    <div class="grid" id="cvList"></div>
+    <div class="opt">
+      <span data-i18n="fmt_label">目标格式：</span>
+      <select id="cvFmt">
+        <option value="image/png">PNG</option>
+        <option value="image/jpeg">JPG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+      <span data-i18n="quality_label">质量：</span>
+      <input type="range" id="cvQ" min="10" max="100" value="90" style="width:120px;vertical-align:middle;">
+      <span id="cvQVal">90%</span>
+    </div>
+    <button class="go" id="cvGo" disabled data-i18n="go_convert">开始转换</button>
+    <div class="log" id="cvLog"></div>
+    <div class="results" id="cvResults"></div>
+  </section>
+
+  <section class="panel" id="p-compress">
+    <div class="drop" id="cpDrop" data-i18n="drop_images">点击选择图片（可多选）<br>也可以把图片拖到这里</div>
+    <input type="file" id="cpFiles" accept="image/*" multiple hidden>
+    <div class="grid" id="cpList"></div>
+    <div class="opt">
+      <span data-i18n="cp_mode_label">压缩方式：</span>
+      <select id="cpMode">
+        <option value="quality" data-i18n="cp_mode_q">按质量</option>
+        <option value="target" data-i18n="cp_mode_t">压到目标大小</option>
+      </select>
+      <span data-i18n="quality_label">质量：</span>
+      <input type="range" id="cpQ" min="10" max="100" value="80" style="width:120px;vertical-align:middle;">
+      <span id="cpQVal">80%</span>
+      <span data-i18n="cp_target_label">目标大小（KB）：</span>
+      <input type="number" id="cpTargetKB" value="200" min="10" max="51200" style="width:90px;">
+    </div>
+    <button class="go" id="cpGo" disabled data-i18n="go_process">开始处理</button>
+    <div class="log" id="cpLog"></div>
+    <div class="results" id="cpResults"></div>
+  </section>
+
+  <section class="panel" id="p-resize">
+    <div class="drop" id="rsDrop" data-i18n="drop_images">点击选择图片（可多选）<br>也可以把图片拖到这里</div>
+    <input type="file" id="rsFiles" accept="image/*" multiple hidden>
+    <div class="grid" id="rsList"></div>
+    <div class="opt">
+      <span data-i18n="rs_preset_label">快捷：</span>
+      <select id="rsPreset">
+        <option value="none" data-i18n="rs_preset_none">无</option>
+        <option value="w1440" data-i18n="rs_w1440">宽 1440（等比）</option>
+        <option value="w1080" data-i18n="rs_w1080">宽 1080（等比）</option>
+        <option value="w720" data-i18n="rs_w720">宽 720（等比）</option>
+        <option value="half" data-i18n="rs_half">缩小一半</option>
+        <option value="double" data-i18n="rs_double">放大一倍</option>
+      </select>
+      <span data-i18n="rs_w_label">宽（px）：</span>
+      <input type="number" id="rsW" min="1" max="20000" style="width:90px;">
+      <span data-i18n="rs_h_label">高（px）：</span>
+      <input type="number" id="rsH" min="1" max="20000" style="width:90px;">
+      <label><input type="checkbox" id="rsLock" checked> <span data-i18n="rs_lock">锁定比例</span></label>
+    </div>
+    <button class="go" id="rsGo" disabled data-i18n="go_process">开始处理</button>
+    <div class="log" id="rsLog"></div>
+    <div class="results" id="rsResults"></div>
+  </section>
+
+  <section class="panel" id="p-crop">
+    <div class="drop" id="crDrop" data-i18n="drop_one">点击选择一张图片<br>也可以把图片拖到这里</div>
+    <input type="file" id="crFiles" accept="image/*" hidden>
+    <img class="preview" id="crPreview" alt="">
+    <div class="info" id="crInfo"></div>
+    <div class="opt">
+      <span data-i18n="cr_ratio_label">裁剪比例：</span>
+      <select id="crRatio">
+        <option value="free" data-i18n="cr_ratio_free">请选择</option>
+        <option value="1:1">1:1</option>
+        <option value="3:4">3:4</option>
+        <option value="4:3">4:3</option>
+        <option value="16:9">16:9</option>
+        <option value="9:16">9:16</option>
+        <option value="9:21">9:21</option>
+        <option value="2:3">2:3</option>
+      </select>
+      <span data-i18n="cr_pos_label">位置：</span>
+      <select id="crPos">
+        <option value="center" data-i18n="pos_center">居中</option>
+        <option value="top" data-i18n="pos_top">靠上</option>
+        <option value="bottom" data-i18n="pos_bottom">靠下</option>
+        <option value="left" data-i18n="pos_left">靠左</option>
+        <option value="right" data-i18n="pos_right">靠右</option>
+      </select>
+    </div>
+    <button class="go" id="crGo" disabled data-i18n="go_crop">裁剪并生成</button>
+    <div class="log" id="crLog"></div>
+    <div class="results" id="crResults"></div>
+  </section>
+
+  <section class="panel" id="p-stitch">
+    <div class="drop" id="stDrop" data-i18n="drop_images">点击选择图片（可多选）<br>也可以把图片拖到这里</div>
+    <input type="file" id="stFiles" accept="image/*" multiple hidden>
+    <div class="grid" id="stList"></div>
+    <div class="hint" data-i18n="drag_hint">可拖动排序；也可先点选一张，再点目标位置，直接移过去</div>
+    <div class="opt">
+      <span data-i18n="st_dir_label">拼接方向：</span>
+      <select id="stDir">
+        <option value="v" data-i18n="dir_v">纵向（上下拼）</option>
+        <option value="h" data-i18n="dir_h">横向（左右拼）</option>
+      </select>
+      <span data-i18n="fmt_label">目标格式：</span>
+      <select id="stFmt">
+        <option value="image/png">PNG</option>
+        <option value="image/jpeg">JPG</option>
+      </select>
+    </div>
+    <button class="go" id="stGo" disabled data-i18n="go_stitch">开始拼接</button>
+    <div class="log" id="stLog"></div>
+    <div class="results" id="stResults"></div>
+  </section>
+
+  <section class="panel" id="p-slice">
+    <div class="drop" id="slDrop" data-i18n="drop_one">点击选择一张图片<br>也可以把图片拖到这里</div>
+    <input type="file" id="slFiles" accept="image/*" hidden>
+    <img class="preview" id="slPreview" alt="">
+    <div class="info" id="slInfo"></div>
+    <div class="opt">
+      <span data-i18n="sl_pageh_label">每页高度（px）：</span>
+      <input type="number" id="slPageH" value="1200" min="100" max="20000" style="width:100px;">
+      <span data-i18n="sl_overlap_label">重叠（px）：</span>
+      <input type="number" id="slOverlap" value="0" min="0" max="500" style="width:90px;">
+    </div>
+    <div class="hint" data-i18n="sl_hint">重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。</div>
+    <button class="go" id="slGo" disabled data-i18n="go_slice">开始切页</button>
+    <div class="log" id="slLog"></div>
+    <div class="results" id="slResults"></div>
+  </section>
+
+  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.0</footer>
+</div>
+
+<script>
+const I18N = { zh: {"sub": "离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。", "tab_convert": "格式转换", "tab_compress": "压缩", "tab_resize": "改尺寸", "tab_crop": "裁剪", "tab_stitch": "拼长图", "tab_slice": "条漫切页", "drop_images": "点击选择图片（可多选）<br>也可以把图片拖到这里", "drop_one": "点击选择一张图片<br>也可以把图片拖到这里", "fmt_label": "目标格式：", "quality_label": "质量：", "go_convert": "开始转换", "go_process": "开始处理", "go_crop": "裁剪并生成", "go_stitch": "开始拼接", "go_slice": "开始切页", "cp_mode_label": "压缩方式：", "cp_mode_q": "按质量", "cp_mode_t": "压到目标大小", "cp_target_label": "目标大小（KB）：", "cp_line": "{name}：{from} → {to}", "done_count": "完成：共处理 {count} 个文件", "error_prefix": "出错了：{msg}", "rs_preset_label": "快捷：", "rs_preset_none": "无", "rs_w1440": "宽 1440（等比）", "rs_w1080": "宽 1080（等比）", "rs_w720": "宽 720（等比）", "rs_half": "缩小一半", "rs_double": "放大一倍", "rs_w_label": "宽（px）：", "rs_h_label": "高（px）：", "rs_lock": "锁定比例", "rs_need_size": "请先填写目标宽度或高度", "cr_ratio_label": "裁剪比例：", "cr_ratio_free": "请选择", "cr_pos_label": "位置：", "pos_center": "居中", "pos_top": "靠上", "pos_bottom": "靠下", "pos_left": "靠左", "pos_right": "靠右", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "请先选择裁剪比例", "st_dir_label": "拼接方向：", "dir_v": "纵向（上下拼）", "dir_h": "横向（左右拼）", "drag_hint": "可拖动排序；也可先点选一张，再点目标位置，直接移过去", "sl_pageh_label": "每页高度（px）：", "sl_overlap_label": "重叠（px）：", "sl_hint": "重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。", "sl_done": "完成：共切成 {count} 页", "download": "下载", "zip_all": "全部打包 ZIP 下载", "footer": "所有处理都在本地完成，没有服务器接收你的图片。"}, en: {"sub": "Offline Image Toolbox: format conversion, compression, resizing, cropping, tiling, slicing pages—all done on your device, and images are not uploaded to any server.", "tab_convert": "format conversion", "tab_compress": "compress", "tab_resize": "resize", "tab_crop": "crop", "tab_stitch": "stitch", "tab_slice": "slice", "drop_images": "Click to select images (multiple allowed)<br>or drag images here", "drop_one": "Click to select one image<br>or drag images here", "fmt_label": "Target format:", "quality_label": "Quality:", "go_convert": "Start conversion", "go_process": "Start processing", "go_crop": "Crop and generate", "go_stitch": "Start stitching", "go_slice": "Start slicing", "cp_mode_label": "Compression method:", "cp_mode_q": "By quality", "cp_mode_t": "Shrink to target size", "cp_target_label": "Target size (KB):", "cp_line": "{name}：{from} → {to}", "done_count": "Done: processed {count} files", "error_prefix": "Error: {msg}", "rs_preset_label": "Quick presets:", "rs_preset_none": "None", "rs_w1440": "Width 1440 (aspect ratio)", "rs_w1080": "Width 1080 (aspect ratio)", "rs_w720": "Width 720 (aspect ratio)", "rs_half": "Shrink by half", "rs_double": "Enlarge by 2", "rs_w_label": "Width (px):", "rs_h_label": "Height (px):", "rs_lock": "Lock aspect ratio", "rs_need_size": "Please fill in target width or height first", "cr_ratio_label": "Crop ratio:", "cr_ratio_free": "Choose one", "cr_pos_label": "Position:", "pos_center": "Center", "pos_top": "Top", "pos_bottom": "Bottom", "pos_left": "Left", "pos_right": "Right", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "Please select a crop ratio first", "st_dir_label": "Stitch direction:", "dir_v": "Vertical (stack vertically)", "dir_h": "Horizontal (arrange side by side)", "drag_hint": "You can drag to reorder; also you can select one image first, then click on the target position to move it there.", "sl_pageh_label": "Page height (px):", "sl_overlap_label": "Overlap (px):", "sl_hint": "Overlap lets adjacent pages share a small section of the image, preventing cuts in the middle of text; if you fear cutting off content, set 30–60.", "sl_done": "Done: cut into {count} pages", "download": "Download", "zip_all": "Download all as ZIP", "footer": "All processing is done locally; no server receives your images."} };
+let lang = localStorage.getItem('yukipix-lang') || 'zh';
+function T(key, params) {
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+  if (params) for (const k in params) s = s.replace('{' + k + '}', params[k]);
+  return s;
+}
+function applyLang() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = T(el.dataset.i18n); });
+  document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
+}
+document.getElementById('langBtn').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('yukipix-lang', lang); applyLang(); };
+
+function fmt(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'; }
+function logger(id) {
+  const el = document.getElementById(id);
+  return { say(text, isError) { const d = document.createElement('div'); if (isError) d.className = 'err'; d.textContent = text; el.appendChild(d); } };
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function extOf(file) { const n = file.name || ''; const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; }
+function baseOf(file) { const n = file.name || 'image'; const i = n.lastIndexOf('.'); return i > 0 ? n.slice(0, i) : n; }
+
+let _zipPromise = null;
+function loadZip() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  if (_zipPromise) return _zipPromise;
+  _zipPromise = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'vendor/jszip.min.js';
+    sc.onload = () => resolve(window.JSZip);
+    sc.onerror = () => { _zipPromise = null; reject(new Error('JSZip failed to load')); };
+    document.head.appendChild(sc);
+  });
+  return _zipPromise;
+}
+
+function renderResults(el, files) {
+  el.innerHTML = '';
+  files.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'ritem';
+    const nm = document.createElement('span');
+    nm.textContent = f.name;
+    const sz = document.createElement('span');
+    sz.style.color = '#8aa3b5';
+    sz.textContent = fmt(f.blob.size);
+    const a = document.createElement('a');
+    a.className = 'dl';
+    a.textContent = T('download');
+    a.href = URL.createObjectURL(f.blob);
+    a.download = f.name;
+    row.append(nm, sz, a);
+    el.appendChild(row);
+  });
+  if (files.length > 1) {
+    const btn = document.createElement('button');
+    btn.className = 'go';
+    btn.style.marginTop = '12px';
+    btn.textContent = T('zip_all');
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        const JSZip = await loadZip();
+        const zip = new JSZip();
+        files.forEach(f => zip.file(f.name, f.blob));
+        const blob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(blob, 'yukipix.zip');
+      } catch (e) { /* zip failed silently; individual downloads remain */ }
+      btn.disabled = false;
+    };
+    el.appendChild(btn);
+  }
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t.dataset.p));
+  };
+});
+
+(function(){
+  const items = [];
+  const listEl = document.getElementById('cvList');
+  const dropEl = document.getElementById('cvDrop');
+  const fileInput = document.getElementById('cvFiles');
+  const cvFmt = document.getElementById('cvFmt');
+  const cvQ = document.getElementById('cvQ');
+  const cvQVal = document.getElementById('cvQVal');
+  const cvGo = document.getElementById('cvGo');
+  const cvLog = document.getElementById('cvLog');
+  const cvResults = document.getElementById('cvResults');
+  const extMap = { 'image/png':'png', 'image/jpeg':'jpg', 'image/webp':'webp' };
+
+  function renderList() {
+    listEl.innerHTML = '';
+    for (let i = 0; i < items.length; i++) {
+      const card = document.createElement('div');
+      card.style.position = 'relative';
+      card.style.border = '1px solid #ccc';
+      card.style.borderRadius = '8px';
+      card.style.padding = '6px';
+      card.style.background = '#fff';
+      card.style.textAlign = 'center';
+      const badge = document.createElement('span');
+      badge.className = 'posbadge';
+      badge.textContent = (i+1).toString();
+      badge.style.position = 'absolute';
+      badge.style.top = '0';
+      badge.style.left = '0';
+      badge.style.background = '#00f';
+      badge.style.color = '#fff';
+      badge.style.borderRadius = '50%';
+      badge.style.width = '20px';
+      badge.style.height = '20px';
+      badge.style.display = 'flex';
+      badge.style.alignItems = 'center';
+      badge.style.justifyContent = 'center';
+      const img = document.createElement('img');
+      img.src = items[i].url;
+      img.style.height = '90px';
+      img.style.objectFit = 'contain';
+      const nameDiv = document.createElement('div');
+      nameDiv.textContent = baseOf(items[i].file);
+      nameDiv.style.fontSize = '12px';
+      nameDiv.style.wordBreak = 'break-all';
+      const sizeDiv = document.createElement('div');
+      sizeDiv.textContent = fmt(items[i].file.size);
+      sizeDiv.style.fontSize = '12px';
+      sizeDiv.style.color = 'gray';
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '✕';
+      removeBtn.style.position = 'absolute';
+      removeBtn.style.top = '0';
+      removeBtn.style.right = '0';
+      removeBtn.style.border = 'none';
+      removeBtn.style.background = 'transparent';
+      removeBtn.style.cursor = 'pointer';
+      removeBtn.addEventListener('click', () => {
+        URL.revokeObjectURL(items[i].url);
+        items.splice(i, 1);
+        renderList();
+      });
+      card.appendChild(badge);
+      card.appendChild(img);
+      card.appendChild(nameDiv);
+      card.appendChild(sizeDiv);
+      card.appendChild(removeBtn);
+      listEl.appendChild(card);
+    }
+    cvGo.disabled = items.length === 0;
+  }
+
+  function addFiles(files) {
+    if (!files) return;
+    for (let f of files) {
+      if (f.type.startsWith('image/')) {
+        items.push({ file: f, url: URL.createObjectURL(f) });
+      }
+    }
+    renderList();
+  }
+
+  dropEl.addEventListener('click', () => fileInput.click());
+  dropEl.addEventListener('dragover', (e) => e.preventDefault());
+  dropEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  cvQ.addEventListener('input', () => { cvQVal.textContent = cvQ.value + '%'; });
+  renderList();
+
+  cvGo.addEventListener('click', async () => {
+    const out = [];
+    for (const item of items) {
+      try {
+        const bmp = await loadBitmap(item.file);
+        const blob = await reencode(bmp, cvFmt.value, Number(cvQ.value) / 100);
+        const name = baseOf(item.file) + '.' + extMap[cvFmt.value];
+        out.push({ name, blob });
+      } catch (e) {
+        logger('cvLog').say(T('error_prefix', { msg: item.file.name + ': ' + e.message }), true);
+      }
+    }
+    renderResults(cvResults, out);
+    logger('cvLog').say(T('done_count', { count: out.length }));
+  });
+})();
+
+(function(){
+  const items = [];
+  const listEl = document.getElementById('cpList');
+  const dropEl = document.getElementById('cpDrop');
+  const fileInput = document.getElementById('cpFiles');
+  const cpMode = document.getElementById('cpMode');
+  const cpQ = document.getElementById('cpQ');
+  const cpQVal = document.getElementById('cpQVal');
+  const cpTargetKB = document.getElementById('cpTargetKB');
+  const cpGo = document.getElementById('cpGo');
+  const cpLog = document.getElementById('cpLog');
+  const cpResults = document.getElementById('cpResults');
+
+  function renderList() {
+    listEl.innerHTML = '';
+    for (let i = 0; i < items.length; i++) {
+      const card = document.createElement('div');
+      card.style.position = 'relative';
+      card.style.border = '1px solid #ccc';
+      card.style.borderRadius = '8px';
+      card.style.padding = '6px';
+      card.style.background = '#fff';
+      card.style.textAlign = 'center';
+      const badge = document.createElement('span');
+      badge.className = 'posbadge';
+      badge.textContent = (i+1).toString();
+      badge.style.position = 'absolute';
+      badge.style.top = '0';
+      badge.style.left = '0';
+      badge.style.background = '#00f';
+      badge.style.color = '#fff';
+      badge.style.borderRadius = '50%';
+      badge.style.width = '20px';
+      badge.style.height = '20px';
+      badge.style.display = 'flex';
+      badge.style.alignItems = 'center';
+      badge.style.justifyContent = 'center';
+      const img = document.createElement('img');
+      img.src = items[i].url;
+      img.style.height = '90px';
+      img.style.objectFit = 'contain';
+      const nameDiv = document.createElement('div');
+      nameDiv.textContent = baseOf(items[i].file);
+      nameDiv.style.fontSize = '12px';
+      nameDiv.style.wordBreak = 'break-all';
+      const sizeDiv = document.createElement('div');
+      sizeDiv.textContent = fmt(items[i].file.size);
+      sizeDiv.style.fontSize = '12px';
+      sizeDiv.style.color = 'gray';
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '✕';
+      removeBtn.style.position = 'absolute';
+      removeBtn.style.top = '0';
+      removeBtn.style.right = '0';
+      removeBtn.style.border = 'none';
+      removeBtn.style.background = 'transparent';
+      removeBtn.style.cursor = 'pointer';
+      removeBtn.addEventListener('click', () => {
+        URL.revokeObjectURL(items[i].url);
+        items.splice(i, 1);
+        renderList();
+      });
+      card.appendChild(badge);
+      card.appendChild(img);
+      card.appendChild(nameDiv);
+      card.appendChild(sizeDiv);
+      card.appendChild(removeBtn);
+      listEl.appendChild(card);
+    }
+    cpGo.disabled = items.length === 0;
+  }
+
+  function addFiles(files) {
+    if (!files) return;
+    for (let f of files) {
+      if (f.type.startsWith('image/')) {
+        items.push({ file: f, url: URL.createObjectURL(f) });
+      }
+    }
+    renderList();
+  }
+
+  dropEl.addEventListener('click', () => fileInput.click());
+  dropEl.addEventListener('dragover', (e) => e.preventDefault());
+  dropEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  cpQ.addEventListener('input', () => { cpQVal.textContent = cpQ.value + '%'; });
+  renderList();
+
+  cpGo.addEventListener('click', async () => {
+    const out = [];
+    for (const item of items) {
+      try {
+        const bmp = await loadBitmap(item.file);
+        let type, blob, outExt;
+        if (cpMode.value === 'quality') {
+          type = item.file.type === 'image/png' ? 'image/png' : (item.file.type === 'image/webp' ? 'image/webp' : 'image/jpeg');
+          blob = await reencode(bmp, type, Number(cpQ.value) / 100);
+          outExt = type.split('/')[1].replace('jpeg', 'jpg');
+        } else {
+          type = item.file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+          const res = await compressToTarget(bmp, Number(cpTargetKB.value) * 1024, type);
+          blob = res.blob;
+          outExt = type.split('/')[1].replace('jpeg', 'jpg');
+        }
+        const name = baseOf(item.file) + '-min.' + outExt;
+        out.push({ name, blob });
+        logger('cpLog').say(T('cp_line', { name: item.file.name, from: fmt(item.file.size), to: fmt(blob.size) }));
+      } catch (e) {
+        logger('cpLog').say(T('error_prefix', { msg: item.file.name + ': ' + e.message }), true);
+      }
+    }
+    renderResults(cpResults, out);
+    logger('cpLog').say(T('done_count', { count: out.length }));
+  });
+})();
+
+(function(){
+  const items = [];
+  const listEl = document.getElementById('rsList');
+  const dropEl = document.getElementById('rsDrop');
+  const fileInput = document.getElementById('rsFiles');
+  const rsPreset = document.getElementById('rsPreset');
+  const rsW = document.getElementById('rsW');
+  const rsH = document.getElementById('rsH');
+  const rsLock = document.getElementById('rsLock');
+  const rsGo = document.getElementById('rsGo');
+  const rsLog = document.getElementById('rsLog');
+  const rsResults = document.getElementById('rsResults');
+
+  function renderList() {
+    listEl.innerHTML = '';
+    for (let i = 0; i < items.length; i++) {
+      const card = document.createElement('div');
+      card.style.position = 'relative';
+      card.style.border = '1px solid #ccc';
+      card.style.borderRadius = '8px';
+      card.style.padding = '6px';
+      card.style.background = '#fff';
+      card.style.textAlign = 'center';
+      const badge = document.createElement('span');
+      badge.className = 'posbadge';
+      badge.textContent = (i+1).toString();
+      badge.style.position = 'absolute';
+      badge.style.top = '0';
+      badge.style.left = '0';
+      badge.style.background = '#00f';
+      badge.style.color = '#fff';
+      badge.style.borderRadius = '50%';
+      badge.style.width = '20px';
+      badge.style.height = '20px';
+      badge.style.display = 'flex';
+      badge.style.alignItems = 'center';
+      badge.style.justifyContent = 'center';
+      const img = document.createElement('img');
+      img.src = items[i].url;
+      img.style.height = '90px';
+      img.style.objectFit = 'contain';
+      const nameDiv = document.createElement('div');
+      nameDiv.textContent = baseOf(items[i].file);
+      nameDiv.style.fontSize = '12px';
+      nameDiv.style.wordBreak = 'break-all';
+      const sizeDiv = document.createElement('div');
+      sizeDiv.textContent = fmt(items[i].file.size);
+      sizeDiv.style.fontSize = '12px';
+      sizeDiv.style.color = 'gray';
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '✕';
+      removeBtn.style.position = 'absolute';
+      removeBtn.style.top = '0';
+      removeBtn.style.right = '0';
+      removeBtn.style.border = 'none';
+      removeBtn.style.background = 'transparent';
+      removeBtn.style.cursor = 'pointer';
+      removeBtn.addEventListener('click', () => {
+        URL.revokeObjectURL(items[i].url);
+        items.splice(i, 1);
+        renderList();
+      });
+      card.appendChild(badge);
+      card.appendChild(img);
+      card.appendChild(nameDiv);
+      card.appendChild(sizeDiv);
+      card.appendChild(removeBtn);
+      listEl.appendChild(card);
+    }
+    rsGo.disabled = items.length === 0;
+  }
+
+  function addFiles(files) {
+    if (!files) return;
+    for (let f of files) {
+      if (f.type.startsWith('image/')) {
+        items.push({ file: f, url: URL.createObjectURL(f) });
+      }
+    }
+    renderList();
+  }
+
+  dropEl.addEventListener('click', () => fileInput.click());
+  dropEl.addEventListener('dragover', (e) => e.preventDefault());
+  dropEl.addEventListener('drop', (e) => {
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+
+  rsPreset.addEventListener('change', () => {
+    if (rsPreset.value === 'w1440') {
+      rsW.value = '1440';
+      rsH.value = '';
+    } else if (rsPreset.value === 'w1080' || rsPreset.value === 'w720') {
+      rsW.value = rsPreset.value.replace('w', '');
+      rsH.value = '';
+    } else {
+      rsW.value = '';
+      rsH.value = '';
+    }
+  });
+
+  renderList();
+
+  rsGo.addEventListener('click', async () => {
+    const preset = rsPreset.value;
+    const W = parseInt(rsW.value) || 0;
+    const H = parseInt(rsH.value) || 0;
+    if (preset !== 'half' && preset !== 'double' && !W && !H) {
+      logger('rsLog').say(T('rs_need_size'));
+      return;
+    }
+    const out = [];
+    for (const item of items) {
+      try {
+        const bmp = await loadBitmap(item.file);
+        let tw, th;
+        if (preset === 'half' || preset === 'double') {
+          const factor = preset === 'half' ? 0.5 : 2;
+          tw = Math.round(bmp.width * factor);
+          th = Math.round(bmp.height * factor);
+        } else if (W && H && !rsLock.checked) {
+          tw = W;
+          th = H;
+        } else if (W) {
+          tw = W;
+          th = Math.round(bmp.height * W / bmp.width);
+        } else if (H) {
+          th = H;
+          tw = Math.round(bmp.width * H / bmp.height);
+        }
+        const type = item.file.type === 'image/png' ? 'image/png' : (item.file.type === 'image/webp' ? 'image/webp' : 'image/jpeg');
+        const quality = 0.92;
+        const blob = await reencode(bmp, type, quality, tw, th);
+        const ext = type.split('/')[1] === 'jpeg' ? 'jpg' : type.split('/')[1];
+        const name = baseOf(item.file) + '-' + tw + 'x' + th + '.' + ext;
+        out.push({ name, blob });
+      } catch (e) {
+        logger('rsLog').say(T('error_prefix', { msg: item.file.name + ': ' + e.message }), true);
+      }
+    }
+    renderResults(rsResults, out);
+    logger('rsLog').say(T('done_count', { count: out.length }));
+  });
+})();
+
+(function() {
+    let cur = null;
+    const crDrop = document.getElementById('crDrop');
+    const crFiles = document.getElementById('crFiles');
+    const crPreview = document.getElementById('crPreview');
+    const crInfo = document.getElementById('crInfo');
+    const crRatio = document.getElementById('crRatio');
+    const crPos = document.getElementById('crPos');
+    const crGo = document.getElementById('crGo');
+    const crLog = document.getElementById('crLog');
+    const crResults = document.getElementById('crResults');
+    const log = logger('crLog');
+
+    async function loadOne(file) {
+        if (cur) {
+            URL.revokeObjectURL(cur.url);
+        }
+        const bmp = await loadBitmap(file);
+        cur = { file, url: URL.createObjectURL(file), bmp };
+        crPreview.src = cur.url;
+        crInfo.textContent = T('cr_info', { w: bmp.width, h: bmp.height, size: fmt(file.size) });
+        crGo.disabled = false;
+    }
+
+    crDrop.addEventListener('click', function() { crFiles.click(); });
+    crDrop.addEventListener('dragover', function(e) { e.preventDefault(); });
+    crDrop.addEventListener('drop', function(e) { e.preventDefault(); const file = e.dataTransfer.files[0]; if (file) loadOne(file); });
+    crFiles.addEventListener('change', function() { if (crFiles.files.length > 0) { loadOne(crFiles.files[0]); crFiles.value = ''; } });
+
+    crGo.addEventListener('click', async function() {
+        try {
+            if (!cur) return;
+            if (crRatio.value === 'free') {
+                log.say(T('cr_need_ratio'), true);
+                return;
+            }
+            const ratio = crRatio.value;
+            const parts = ratio.split(':');
+            const rw = parseInt(parts[0], 10);
+            const rh = parseInt(parts[1], 10);
+            const bmp = cur.bmp;
+            const sr = bmp.width / bmp.height;
+            const tr = rw / rh;
+            let cw, ch;
+            if (sr > tr) {
+                ch = bmp.height;
+                cw = Math.round(ch * tr);
+            } else {
+                cw = bmp.width;
+                ch = Math.round(cw / tr);
+            }
+            let x, y;
+            if (crPos.value === 'left') x = 0;
+            else if (crPos.value === 'right') x = bmp.width - cw;
+            else x = Math.round((bmp.width - cw) / 2);
+            if (crPos.value === 'top') y = 0;
+            else if (crPos.value === 'bottom') y = bmp.height - ch;
+            else y = Math.round((bmp.height - ch) / 2);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cw;
+            canvas.height = ch;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(cur.bmp, x, y, cw, ch, 0, 0, cw, ch);
+
+            const file = cur.file;
+            let type;
+            if (file.type === 'image/png') type = 'image/png';
+            else if (file.type === 'image/webp') type = 'image/webp';
+            else type = 'image/jpeg';
+
+            const blob = await canvasToBlobP(canvas, type, 0.92);
+            const base = baseOf(file);
+            const ext = (type === 'image/jpeg') ? 'jpg' : type.split('/')[1];
+            const name = base + '-crop.' + ext;
+            renderResults(crResults, [{ name, blob }]);
+            log.say(T('done_count', { count: 1 }));
+        } catch (e) {
+            log.say(T('error_prefix', { msg: e.message }), true);
+        }
+    });
+
+    crGo.disabled = true;
+})();
+
+(function() {
+    let cur = null;
+    const slDrop = document.getElementById('slDrop');
+    const slFiles = document.getElementById('slFiles');
+    const slPreview = document.getElementById('slPreview');
+    const slInfo = document.getElementById('slInfo');
+    const slPageH = document.getElementById('slPageH');
+    const slOverlap = document.getElementById('slOverlap');
+    const slGo = document.getElementById('slGo');
+    const slLog = document.getElementById('slLog');
+    const slResults = document.getElementById('slResults');
+    const log = logger('slLog');
+
+    async function loadOne(file) {
+        if (cur) {
+            URL.revokeObjectURL(cur.url);
+        }
+        const bmp = await loadBitmap(file);
+        cur = { file, url: URL.createObjectURL(file), bmp };
+        slPreview.src = cur.url;
+        slInfo.textContent = T('cr_info', { w: bmp.width, h: bmp.height, size: fmt(file.size) });
+        slGo.disabled = false;
+    }
+
+    slDrop.addEventListener('click', function() { slFiles.click(); });
+    slDrop.addEventListener('dragover', function(e) { e.preventDefault(); });
+    slDrop.addEventListener('drop', function(e) { e.preventDefault(); const file = e.dataTransfer.files[0]; if (file) loadOne(file); });
+    slFiles.addEventListener('change', function() { if (slFiles.files.length > 0) { loadOne(slFiles.files[0]); slFiles.value = ''; } });
+
+    slGo.addEventListener('click', async function() {
+        try {
+            if (!cur) return;
+            let pageH = parseInt(slPageH.value) || 1200;
+            pageH = Math.max(100, pageH);
+            let overlap = parseInt(slOverlap.value) || 0;
+            overlap = Math.min(Math.max(0, overlap), pageH - 10);
+            const blobs = await sliceBitmap(cur.bmp, pageH, overlap);
+            const files = blobs.map((b, i) => ({
+                name: baseOf(cur.file) + '-' + String(i + 1).padStart(3, '0') + '.png',
+                blob: b
+            }));
+            renderResults(slResults, files);
+            log.say(T('sl_done', { count: files.length }));
+        } catch (e) {
+            log.say(T('error_prefix', { msg: e.message }), true);
+        }
+    });
+
+    slGo.disabled = true;
+})();
+
+(() => {
+const stDrop = document.getElementById('stDrop');
+const stFiles = document.getElementById('stFiles');
+const stList = document.getElementById('stList');
+const stDir = document.getElementById('stDir');
+const stFmt = document.getElementById('stFmt');
+const stGo = document.getElementById('stGo');
+const stLog = document.getElementById('stLog');
+const log = logger('stLog');
+const stResults = document.getElementById('stResults');
+
+let items = []; // {file, url}
+let sel = -1;
+let cardsArray = [];
+
+const addFiles = (files) => {
+  for (const file of files) {
+    if (file.type.startsWith('image/')) {
+      items.push({ file, url: URL.createObjectURL(file) });
+    }
+  }
+  stFiles.value = '';
+  render();
+};
+
+const render = () => {
+  stList.innerHTML = '';
+  cardsArray = [];
+  sel = -1;
+  items.forEach((it, i) => {
+    const card = document.createElement('div');
+    card.style.cssText = `position:relative;border:1px solid #dbe7f3;border-radius:8px;padding:6px;background:#fff;text-align:center;${i===sel?'outline:2px solid #38bdf8;':''}`;
+    const badge = document.createElement('span');
+    badge.className = 'posbadge';
+    badge.dataset.pos = i;
+    badge.textContent = i + 1;
+    badge.style.cssText = 'display:inline-block;width:20px;height:20px;background:#38bdf8;border-radius:50%;color:#fff;line-height:20px;text-align:center;margin-bottom:4px;';
+    card.appendChild(badge);
+    const img = document.createElement('img');
+    img.src = it.url;
+    img.style.cssText = 'max-width:100%;height:90px;object-fit:contain;';
+    card.appendChild(img);
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.style.cssText = 'font-size:12px;word-break:break-all;';
+    name.textContent = it.file.name;
+    card.appendChild(name);
+    const size = document.createElement('div');
+    size.className = 'size';
+    size.style.cssText = 'font-size:12px;color:#666;';
+    size.textContent = fmt(it.file.size);
+    card.appendChild(size);
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'mini';
+    closeBtn.style.cssText = 'position:absolute;top:6px;right:6px;background:none;border:none;cursor:pointer;';
+    closeBtn.textContent = '✕';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = i;
+      const url = items[idx].url;
+      URL.revokeObjectURL(url);
+      items.splice(idx, 1);
+      sel = -1;
+      render();
+    });
+    card.appendChild(closeBtn);
+    card.addEventListener('click', () => tap(i));
+    stList.appendChild(card);
+    cardsArray.push(card);
+  });
+
+  enableSort(stList, {
+    onMove: (a, b) => {
+      const [el] = items.splice(a, 1);
+      items.splice(b, 0, el);
+      sel = -1;
+      render();
+    },
+    onTap: tap
+  });
+
+  stGo.disabled = items.length < 2;
+};
+
+const badges = () => {
+  cardsArray.forEach((c, i) => {
+    const badge = c.querySelector('.posbadge');
+    if (badge) badge.textContent = i + 1;
+  });
+};
+
+const highlight = () => {
+  cardsArray.forEach((c, i) => {
+    const outline = i === sel ? '2px solid #38bdf8' : '1px solid #dbe7f3';
+    c.style.cssText = `position:relative;border:1px solid #dbe7f3;border-radius:8px;padding:6px;background:#fff;text-align:center;${i===sel?'outline:2px solid #38bdf8;':''}`;
+  });
+};
+
+const tap = (idx) => {
+  if (sel === -1) {
+    sel = idx;
+  } else if (sel === idx) {
+    sel = -1;
+  } else {
+    const [el] = items.splice(sel, 1);
+    items.splice(idx, 0, el);
+    sel = -1;
+  }
+  highlight();
+  render();
+};
+
+stDrop.addEventListener('click', () => stFiles.click());
+stFiles.addEventListener('change', (e) => {
+  const files = e.target.files;
+  if (files.length) addFiles(files);
+  stFiles.value = '';
+});
+stDrop.addEventListener('dragover', (e) => e.preventDefault());
+stDrop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  addFiles(e.dataTransfer.files);
+  stFiles.value = '';
+});
+
+stGo.addEventListener('click', async () => {
+  stGo.disabled = true;
+  try {
+    const bitmaps = [];
+    for (const it of items) {
+      bitmaps.push(await loadBitmap(it.file));
+    }
+    let blob = await stitchBitmaps(bitmaps, stDir.value);
+    let ext = 'png';
+    if (stFmt.value === 'image/jpeg') {
+      const bmp = await createImageBitmap(blob);
+      const cv = document.createElement('canvas');
+      cv.width = bmp.width;
+      cv.height = bmp.height;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff';
+      cx.fillRect(0, 0, cv.width, cv.height);
+      cx.drawImage(bmp, 0, 0);
+      blob = await canvasToBlobP(cv, 'image/jpeg', 0.92);
+      ext = 'jpg';
+    }
+    renderResults(stResults, [{ name: `stitched.${ext}`, blob }]);
+    log.say(T('done_count', { count: 1 }));
+  } catch (e) {
+    log.say(T('error_prefix', { msg: e.message }), true);
+  } finally {
+    stGo.disabled = items.length < 2;
+  }
+});
+
+render();
+})();
+
+applyLang();
+</script>
+</body>
+</html>
