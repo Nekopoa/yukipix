@@ -281,3 +281,105 @@ async function smartSliceBitmap(bitmap, pageH, overlap) {
 
   return blobs;
 }
+// 7. canvasToBMPBlob — minimal 24-bit BMP encoder
+function canvasToBMPBlob(canvas) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const rowSize = Math.floor((24 * w + 31) / 32) * 4;
+  const imgSize = rowSize * h;
+  const fileSize = 54 + imgSize;
+  const buf = new ArrayBuffer(fileSize);
+  const v = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  u8[0] = 0x42; u8[1] = 0x4D;
+  v.setUint32(2, fileSize, true);
+  v.setUint32(10, 54, true);
+  v.setUint32(14, 40, true);
+  v.setInt32(18, w, true);
+  v.setInt32(22, h, true);
+  v.setUint16(26, 1, true);
+  v.setUint16(28, 24, true);
+  v.setUint32(34, imgSize, true);
+  let p = 54;
+  for (let y = h - 1; y >= 0; y--) {
+    const rowStart = p;
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      u8[p++] = data[i + 2];
+      u8[p++] = data[i + 1];
+      u8[p++] = data[i];
+    }
+    p = rowStart + rowSize;
+  }
+  return new Blob([buf], { type: 'image/bmp' });
+}
+
+// 8. readExifSummary — camera make/model + capture time for JPEG files
+async function readExifSummary(file) {
+  try {
+    if (!file || (file.type !== 'image/jpeg' && !/\.jpe?g$/i.test(file.name || ''))) return null;
+    const buf = await file.slice(0, 131072).arrayBuffer();
+    const v = new DataView(buf);
+    if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return null;
+    let off = 2;
+    while (off + 4 <= v.byteLength) {
+      const marker = v.getUint16(off);
+      const len = v.getUint16(off + 2);
+      if (marker === 0xFFE1 && v.getUint32(off + 4) === 0x45786966) {
+        return parseExifTiff(v, off + 10);
+      }
+      if ((marker & 0xFF00) !== 0xFF00 || len < 2) break;
+      off += 2 + len;
+    }
+    return null;
+  } catch (e) { return null; }
+}
+
+function parseExifTiff(v, t0) {
+  try {
+    const le = v.getUint16(t0) === 0x4949;
+    const u16 = (o) => v.getUint16(o, le);
+    const u32 = (o) => v.getUint32(o, le);
+    if (u16(t0 + 2) !== 42) return null;
+    const readStr = (entryOff) => {
+      const type = u16(entryOff + 2);
+      const count = u32(entryOff + 4);
+      if (type !== 2 || count === 0) return '';
+      let p = count <= 4 ? entryOff + 8 : t0 + u32(entryOff + 8);
+      let s = '';
+      for (let i = 0; i < count && p + i < v.byteLength; i++) {
+        const c = v.getUint8(p + i);
+        if (c === 0) break;
+        s += String.fromCharCode(c);
+      }
+      return s.trim();
+    };
+    const scanIfd = (ifdOff, wanted) => {
+      const out = {};
+      if (ifdOff <= 0 || t0 + ifdOff + 2 > v.byteLength) return out;
+      const n = u16(t0 + ifdOff);
+      for (let i = 0; i < n; i++) {
+        const e = t0 + ifdOff + 2 + i * 12;
+        if (e + 12 > v.byteLength) break;
+        const tag = u16(e);
+        if (wanted[tag] === 'str') out[tag] = readStr(e);
+        else if (wanted[tag] === 'u32') out[tag] = u32(e + 8);
+      }
+      return out;
+    };
+    const ifd0 = scanIfd(u32(t0 + 4), { 0x010F: 'str', 0x0110: 'str', 0x0132: 'str', 0x8769: 'u32' });
+    let when = ifd0[0x0132] || '';
+    if (ifd0[0x8769]) {
+      const ex = scanIfd(ifd0[0x8769], { 0x9003: 'str' });
+      if (ex[0x9003]) when = ex[0x9003];
+    }
+    const cam = [ifd0[0x010F], ifd0[0x0110]].filter(Boolean).join(' ').trim();
+    if (when) {
+      const m = when.match(/^(\d{4}):(\d{2}):(\d{2})[ ](\d{2}:\d{2})/);
+      if (m) when = m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4];
+    }
+    const parts = [cam, when].filter(Boolean);
+    return parts.length ? parts.join(' · ') : null;
+  } catch (e) { return null; }
+}
