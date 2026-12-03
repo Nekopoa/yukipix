@@ -26,6 +26,7 @@
   .drop { border: 2px dashed #7dd3fc; background: #f0f9ff; border-radius: 14px; padding: 28px 12px; text-align: center; color: #0369a1; font-size: 15px; cursor: pointer; line-height: 1.7; }
   .drop:hover { background: #e0f2fe; }
   .opt { margin: 14px 0 0; font-size: 14px; color: #33566e; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .fld { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   select, input[type="number"] { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; background: #fff; }
   input[type="range"] { accent-color: #0ea5e9; }
   .go { margin-top: 18px; background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #fff; border: 0; border-radius: 999px; padding: 12px 30px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(14,165,233,.35); }
@@ -50,7 +51,7 @@
 <body>
 <div class="wrap">
   <div class="topbar"><button class="langBtn" id="langBtn">EN</button></div>
-  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.0</span></h1>
+  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.0.1</span></h1>
   <p class="sub" data-i18n="sub">离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。</p>
 
   <div class="tabs">
@@ -67,15 +68,15 @@
     <input type="file" id="cvFiles" accept="image/*" multiple hidden>
     <div class="grid" id="cvList"></div>
     <div class="opt">
-      <span data-i18n="fmt_label">目标格式：</span>
+      <span class="fld"><span data-i18n="fmt_label">目标格式：</span>
       <select id="cvFmt">
         <option value="image/png">PNG</option>
         <option value="image/jpeg">JPG</option>
         <option value="image/webp">WebP</option>
-      </select>
-      <span data-i18n="quality_label">质量：</span>
+      </select></span>
+      <span class="fld"><span data-i18n="quality_label">质量：</span>
       <input type="range" id="cvQ" min="10" max="100" value="90" style="width:120px;vertical-align:middle;">
-      <span id="cvQVal">90%</span>
+      <span id="cvQVal">90%</span></span>
     </div>
     <button class="go" id="cvGo" disabled data-i18n="go_convert">开始转换</button>
     <div class="log" id="cvLog"></div>
@@ -87,16 +88,16 @@
     <input type="file" id="cpFiles" accept="image/*" multiple hidden>
     <div class="grid" id="cpList"></div>
     <div class="opt">
-      <span data-i18n="cp_mode_label">压缩方式：</span>
+      <span class="fld"><span data-i18n="cp_mode_label">压缩方式：</span>
       <select id="cpMode">
         <option value="quality" data-i18n="cp_mode_q">按质量</option>
         <option value="target" data-i18n="cp_mode_t">压到目标大小</option>
-      </select>
-      <span data-i18n="quality_label">质量：</span>
+      </select></span>
+      <span class="fld"><span data-i18n="quality_label">质量：</span>
       <input type="range" id="cpQ" min="10" max="100" value="80" style="width:120px;vertical-align:middle;">
-      <span id="cpQVal">80%</span>
-      <span data-i18n="cp_target_label">目标大小（KB）：</span>
-      <input type="number" id="cpTargetKB" value="200" min="10" max="51200" style="width:90px;">
+      <span id="cpQVal">80%</span></span>
+      <span class="fld"><span data-i18n="cp_target_label">目标大小（KB）：</span>
+      <input type="number" id="cpTargetKB" value="200" min="10" max="51200" style="width:90px;"></span>
     </div>
     <button class="go" id="cpGo" disabled data-i18n="go_process">开始处理</button>
     <div class="log" id="cpLog"></div>
@@ -108,7 +109,7 @@
     <input type="file" id="rsFiles" accept="image/*" multiple hidden>
     <div class="grid" id="rsList"></div>
     <div class="opt">
-      <span data-i18n="rs_preset_label">快捷：</span>
+      <span class="fld"><span data-i18n="rs_preset_label">快捷：</span>
       <select id="rsPreset">
         <option value="none" data-i18n="rs_preset_none">无</option>
         <option value="w1440" data-i18n="rs_w1440">宽 1440（等比）</option>
@@ -116,12 +117,12 @@
         <option value="w720" data-i18n="rs_w720">宽 720（等比）</option>
         <option value="half" data-i18n="rs_half">缩小一半</option>
         <option value="double" data-i18n="rs_double">放大一倍</option>
-      </select>
-      <span data-i18n="rs_w_label">宽（px）：</span>
-      <input type="number" id="rsW" min="1" max="20000" style="width:90px;">
-      <span data-i18n="rs_h_label">高（px）：</span>
-      <input type="number" id="rsH" min="1" max="20000" style="width:90px;">
-      <label><input type="checkbox" id="rsLock" checked> <span data-i18n="rs_lock">锁定比例</span></label>
+      </select></span>
+      <span class="fld"><span data-i18n="rs_w_label">宽（px）：</span>
+      <input type="number" id="rsW" min="1" max="20000" style="width:90px;"></span>
+      <span class="fld"><span data-i18n="rs_h_label">高（px）：</span>
+      <input type="number" id="rsH" min="1" max="20000" style="width:90px;"></span>
+      <span class="fld"><label><input type="checkbox" id="rsLock" checked> <span data-i18n="rs_lock">锁定比例</span></label></span>
     </div>
     <button class="go" id="rsGo" disabled data-i18n="go_process">开始处理</button>
     <div class="log" id="rsLog"></div>
@@ -134,7 +135,7 @@
     <img class="preview" id="crPreview" alt="">
     <div class="info" id="crInfo"></div>
     <div class="opt">
-      <span data-i18n="cr_ratio_label">裁剪比例：</span>
+      <span class="fld"><span data-i18n="cr_ratio_label">裁剪比例：</span>
       <select id="crRatio">
         <option value="free" data-i18n="cr_ratio_free">请选择</option>
         <option value="1:1">1:1</option>
@@ -144,15 +145,15 @@
         <option value="9:16">9:16</option>
         <option value="9:21">9:21</option>
         <option value="2:3">2:3</option>
-      </select>
-      <span data-i18n="cr_pos_label">位置：</span>
+      </select></span>
+      <span class="fld"><span data-i18n="cr_pos_label">位置：</span>
       <select id="crPos">
         <option value="center" data-i18n="pos_center">居中</option>
         <option value="top" data-i18n="pos_top">靠上</option>
         <option value="bottom" data-i18n="pos_bottom">靠下</option>
         <option value="left" data-i18n="pos_left">靠左</option>
         <option value="right" data-i18n="pos_right">靠右</option>
-      </select>
+      </select></span>
     </div>
     <button class="go" id="crGo" disabled data-i18n="go_crop">裁剪并生成</button>
     <div class="log" id="crLog"></div>
@@ -165,16 +166,16 @@
     <div class="grid" id="stList"></div>
     <div class="hint" data-i18n="drag_hint">可拖动排序；也可先点选一张，再点目标位置，直接移过去</div>
     <div class="opt">
-      <span data-i18n="st_dir_label">拼接方向：</span>
+      <span class="fld"><span data-i18n="st_dir_label">拼接方向：</span>
       <select id="stDir">
         <option value="v" data-i18n="dir_v">纵向（上下拼）</option>
         <option value="h" data-i18n="dir_h">横向（左右拼）</option>
-      </select>
-      <span data-i18n="fmt_label">目标格式：</span>
+      </select></span>
+      <span class="fld"><span data-i18n="fmt_label">目标格式：</span>
       <select id="stFmt">
         <option value="image/png">PNG</option>
         <option value="image/jpeg">JPG</option>
-      </select>
+      </select></span>
     </div>
     <button class="go" id="stGo" disabled data-i18n="go_stitch">开始拼接</button>
     <div class="log" id="stLog"></div>
@@ -187,10 +188,10 @@
     <img class="preview" id="slPreview" alt="">
     <div class="info" id="slInfo"></div>
     <div class="opt">
-      <span data-i18n="sl_pageh_label">每页高度（px）：</span>
-      <input type="number" id="slPageH" value="1200" min="100" max="20000" style="width:100px;">
-      <span data-i18n="sl_overlap_label">重叠（px）：</span>
-      <input type="number" id="slOverlap" value="0" min="0" max="500" style="width:90px;">
+      <span class="fld"><span data-i18n="sl_pageh_label">每页高度（px）：</span>
+      <input type="number" id="slPageH" value="1200" min="100" max="20000" style="width:100px;"></span>
+      <span class="fld"><span data-i18n="sl_overlap_label">重叠（px）：</span>
+      <input type="number" id="slOverlap" value="0" min="0" max="500" style="width:90px;"></span>
     </div>
     <div class="hint" data-i18n="sl_hint">重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。</div>
     <button class="go" id="slGo" disabled data-i18n="go_slice">开始切页</button>
@@ -198,7 +199,7 @@
     <div class="results" id="slResults"></div>
   </section>
 
-  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.0</footer>
+  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.0.1</footer>
 </div>
 
 <script>
