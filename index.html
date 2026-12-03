@@ -44,6 +44,9 @@
   .results a.dl { color: #0284c7; font-weight: 600; text-decoration: none; }
   .preview { max-width: 100%; max-height: 320px; display: block; border-radius: 10px; }
   #p-slice .preview { margin: 14px auto 0; border: 1px solid #e2eef7; }
+  #slStage .preview { margin: 0; border: 0; }
+  #slLines { position: absolute; inset: 0; pointer-events: none; }
+  .cutLine { position: absolute; left: 0; right: 0; border-top: 2px dashed #0284c7; }
   .crStage { position: relative; width: fit-content; max-width: 100%; margin: 14px auto 0; }
   .crStage .preview { margin: 0; }
   .crBox { position: absolute; border: 2px solid #0ea5e9; cursor: move; touch-action: none; box-sizing: border-box; }
@@ -62,7 +65,7 @@
 <body>
 <div class="wrap">
   <div class="topbar"><button class="langBtn" id="langBtn">EN</button></div>
-  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.3.1</span></h1>
+  <h1><span class="logo">❄</span> YukiPix<span class="badge">v1.4</span></h1>
   <p class="sub" data-i18n="sub">离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。</p>
 
   <div class="tabs">
@@ -205,6 +208,14 @@
         <option value="start" data-i18n="st_align_start">靠左 / 靠上</option>
         <option value="end" data-i18n="st_align_end">靠右 / 靠下</option>
       </select></span>
+      <span class="fld"><span data-i18n="st_gap_label">间隔（px）：</span>
+      <input type="number" id="stGap" value="0" min="0" max="200" style="width:80px;"></span>
+      <span class="fld"><span data-i18n="st_bg_label">背景：</span>
+      <select id="stBg">
+        <option value="#ffffff" data-i18n="st_bg_white">白色</option>
+        <option value="#000000" data-i18n="st_bg_black">黑色</option>
+        <option value="" data-i18n="st_bg_trans">透明</option>
+      </select></span>
     </div>
     <button class="go" id="stGo" disabled data-i18n="go_stitch">开始拼接</button>
     <div class="log" id="stLog"></div>
@@ -214,7 +225,10 @@
   <section class="panel" id="p-slice">
     <div class="drop" id="slDrop" data-i18n="drop_one">点击选择一张图片<br>也可以把图片拖到这里</div>
     <input type="file" id="slFiles" accept="image/*" hidden>
-    <img class="preview" id="slPreview" alt="">
+    <div class="crStage" id="slStage" hidden>
+      <img class="preview" id="slPreview" alt="">
+      <div id="slLines"></div>
+    </div>
     <div class="info" id="slInfo"></div>
     <div class="clearRow" id="slClearRow" hidden><button class="mini" id="slClear" data-i18n="clear_img">移除图片</button></div>
     <div class="opt">
@@ -227,18 +241,30 @@
       <input type="number" id="slPageH" value="1200" min="100" max="20000" style="width:100px;"></span>
       <span class="fld"><span data-i18n="sl_overlap_label">重叠（px）：</span>
       <input type="number" id="slOverlap" value="0" min="0" max="500" style="width:90px;"></span>
+      <span class="fld"><span data-i18n="sl_pages_label">按页数：</span>
+      <select id="slPages">
+        <option value="" data-i18n="sl_pages_any">不指定</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="8">8</option>
+        <option value="10">10</option>
+      </select></span>
     </div>
+    <div class="info" id="slWill"></div>
     <div class="hint" data-i18n="sl_hint">重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。</div>
     <button class="go" id="slGo" disabled data-i18n="go_slice">开始切页</button>
     <div class="log" id="slLog"></div>
     <div class="results" id="slResults"></div>
   </section>
 
-  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.3.1</footer>
+  <footer><span data-i18n="footer">所有处理都在本地完成，没有服务器接收你的图片。</span><br>YukiPix · v1.4</footer>
 </div>
 
 <script>
-const I18N = { zh: {"sub": "离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。", "tab_convert": "格式转换", "tab_compress": "压缩", "tab_resize": "改尺寸", "tab_crop": "裁剪", "tab_stitch": "拼长图", "tab_slice": "条漫切页", "drop_images": "点击选择图片（可多选）<br>也可以把图片拖到这里", "drop_one": "点击选择一张图片<br>也可以把图片拖到这里", "fmt_label": "目标格式：", "quality_label": "质量：", "go_convert": "开始转换", "go_process": "开始处理", "go_crop": "裁剪并生成", "go_stitch": "开始拼接", "go_slice": "开始切页", "cp_mode_label": "压缩方式：", "cp_mode_q": "按质量", "cp_mode_t": "压到目标大小", "cp_target_label": "目标大小（KB）：", "cp_line": "{name}：{from} → {to}", "done_count": "完成：共处理 {count} 个文件", "error_prefix": "出错了：{msg}", "rs_preset_label": "快捷：", "rs_preset_none": "无", "rs_w1440": "宽 1440（等比）", "rs_w1080": "宽 1080（等比）", "rs_w720": "宽 720（等比）", "rs_half": "缩小一半", "rs_double": "放大一倍", "rs_w_label": "宽（px）：", "rs_h_label": "高（px）：", "rs_lock": "锁定比例", "rs_need_size": "请先填写目标宽度或高度", "cr_ratio_label": "裁剪比例：", "cr_ratio_free": "自由（任意比例）", "cr_pos_label": "位置：", "pos_center": "居中", "pos_top": "靠上", "pos_bottom": "靠下", "pos_left": "靠左", "pos_right": "靠右", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "请先选择裁剪比例", "cr_drag_hint": "选框可以拖动，拖四个角的小方块缩放；比例选好后选框会按比例走。", "st_dir_label": "拼接方向：", "dir_v": "纵向（上下拼）", "dir_h": "横向（左右拼）", "drag_hint": "可拖动排序；也可先点选一张，再点目标位置，直接移过去", "clear_img": "移除图片", "st_base_label": "尺寸：", "st_base_max": "按最大（小图放大）", "st_base_min": "按最小（大图缩小）", "st_base_none": "原尺寸不缩放", "st_align_label": "对齐：", "st_align_center": "居中", "st_align_start": "靠左 / 靠上", "st_align_end": "靠右 / 靠下", "sl_mode_label": "切法：", "sl_mode_eq": "等距切", "sl_mode_smart": "智能切（找空白处）", "sl_pageh_label": "每页高度（px）：", "sl_overlap_label": "重叠（px）：", "sl_hint": "重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。", "sl_done": "完成：共切成 {count} 页", "download": "下载", "zip_all": "全部打包 ZIP 下载", "footer": "所有处理都在本地完成，没有服务器接收你的图片。"}, en: {"sub": "Offline Image Toolbox: format conversion, compression, resizing, cropping, tiling, slicing pages—all done on your device, and images are not uploaded to any server.", "tab_convert": "format conversion", "tab_compress": "compress", "tab_resize": "resize", "tab_crop": "crop", "tab_stitch": "stitch", "tab_slice": "slice", "drop_images": "Click to select images (multiple allowed)<br>or drag images here", "drop_one": "Click to select one image<br>or drag images here", "fmt_label": "Target format:", "quality_label": "Quality:", "go_convert": "Start conversion", "go_process": "Start processing", "go_crop": "Crop and generate", "go_stitch": "Start stitching", "go_slice": "Start slicing", "cp_mode_label": "Compression method:", "cp_mode_q": "By quality", "cp_mode_t": "Shrink to target size", "cp_target_label": "Target size (KB):", "cp_line": "{name}：{from} → {to}", "done_count": "Done: processed {count} files", "error_prefix": "Error: {msg}", "rs_preset_label": "Quick presets:", "rs_preset_none": "None", "rs_w1440": "Width 1440 (aspect ratio)", "rs_w1080": "Width 1080 (aspect ratio)", "rs_w720": "Width 720 (aspect ratio)", "rs_half": "Shrink by half", "rs_double": "Enlarge by 2", "rs_w_label": "Width (px):", "rs_h_label": "Height (px):", "rs_lock": "Lock aspect ratio", "rs_need_size": "Please fill in target width or height first", "cr_ratio_label": "Crop ratio:", "cr_ratio_free": "Free (any ratio)", "cr_pos_label": "Position:", "pos_center": "Center", "pos_top": "Top", "pos_bottom": "Bottom", "pos_left": "Left", "pos_right": "Right", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "Please select a crop ratio first", "cr_drag_hint": "Drag the frame to move it, drag the corner squares to resize; with a ratio selected the frame keeps that ratio.", "st_dir_label": "Stitch direction:", "dir_v": "Vertical (stack vertically)", "dir_h": "Horizontal (arrange side by side)", "drag_hint": "You can drag to reorder; also you can select one image first, then click on the target position to move it there.", "clear_img": "Remove image", "st_base_label": "Size:", "st_base_max": "Match largest (upscale small)", "st_base_min": "Match smallest (downscale large)", "st_base_none": "Original size (no scaling)", "st_align_label": "Align:", "st_align_center": "Center", "st_align_start": "Left / Top", "st_align_end": "Right / Bottom", "sl_mode_label": "Cut mode:", "sl_mode_eq": "Equal height", "sl_mode_smart": "Smart (cut at blank rows)", "sl_pageh_label": "Page height (px):", "sl_overlap_label": "Overlap (px):", "sl_hint": "Overlap lets adjacent pages share a small section of the image, preventing cuts in the middle of text; if you fear cutting off content, set 30–60.", "sl_done": "Done: cut into {count} pages", "download": "Download", "zip_all": "Download all as ZIP", "footer": "All processing is done locally; no server receives your images."} };
+const I18N = { zh: {"sub": "离线图片工具箱：格式转换、压缩、改尺寸、裁剪、拼长图、条漫切页，全部在你这台设备上完成，图片不上传任何服务器。", "tab_convert": "格式转换", "tab_compress": "压缩", "tab_resize": "改尺寸", "tab_crop": "裁剪", "tab_stitch": "拼长图", "tab_slice": "条漫切页", "drop_images": "点击选择图片（可多选）<br>也可以把图片拖到这里", "drop_one": "点击选择一张图片<br>也可以把图片拖到这里", "fmt_label": "目标格式：", "quality_label": "质量：", "go_convert": "开始转换", "go_process": "开始处理", "go_crop": "裁剪并生成", "go_stitch": "开始拼接", "go_slice": "开始切页", "cp_mode_label": "压缩方式：", "cp_mode_q": "按质量", "cp_mode_t": "压到目标大小", "cp_target_label": "目标大小（KB）：", "cp_line": "{name}：{from} → {to}", "done_count": "完成：共处理 {count} 个文件", "error_prefix": "出错了：{msg}", "rs_preset_label": "快捷：", "rs_preset_none": "无", "rs_w1440": "宽 1440（等比）", "rs_w1080": "宽 1080（等比）", "rs_w720": "宽 720（等比）", "rs_half": "缩小一半", "rs_double": "放大一倍", "rs_w_label": "宽（px）：", "rs_h_label": "高（px）：", "rs_lock": "锁定比例", "rs_need_size": "请先填写目标宽度或高度", "cr_ratio_label": "裁剪比例：", "cr_ratio_free": "自由（任意比例）", "cr_pos_label": "位置：", "pos_center": "居中", "pos_top": "靠上", "pos_bottom": "靠下", "pos_left": "靠左", "pos_right": "靠右", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "请先选择裁剪比例", "cr_drag_hint": "选框可以拖动，拖四个角的小方块缩放；比例选好后选框会按比例走。", "st_dir_label": "拼接方向：", "dir_v": "纵向（上下拼）", "dir_h": "横向（左右拼）", "drag_hint": "可拖动排序；也可先点选一张，再点目标位置，直接移过去", "clear_img": "移除图片", "st_base_label": "尺寸：", "st_base_max": "按最大（小图放大）", "st_base_min": "按最小（大图缩小）", "st_base_none": "原尺寸不缩放", "st_align_label": "对齐：", "st_align_center": "居中", "st_align_start": "靠左 / 靠上", "st_align_end": "靠右 / 靠下", "sl_pages_label": "按页数：", "sl_pages_any": "不指定", "sl_will_cut": "将切成 {count} 页（预览图上的虚线就是下刀位置）", "st_gap_label": "间隔（px）：", "st_bg_label": "背景：", "st_bg_white": "白色", "st_bg_black": "黑色", "st_bg_trans": "透明", "sl_mode_label": "切法：", "sl_mode_eq": "等距切", "sl_mode_smart": "智能切（找空白处）", "sl_pageh_label": "每页高度（px）：", "sl_overlap_label": "重叠（px）：", "sl_hint": "重叠是让相邻两页共享一小段画面，防止正好切在文字中间；怕切断内容时可设 30–60。", "sl_done": "完成：共切成 {count} 页", "download": "下载", "zip_all": "全部打包 ZIP 下载", "footer": "所有处理都在本地完成，没有服务器接收你的图片。"}, en: {"sub": "Offline Image Toolbox: format conversion, compression, resizing, cropping, tiling, slicing pages—all done on your device, and images are not uploaded to any server.", "tab_convert": "format conversion", "tab_compress": "compress", "tab_resize": "resize", "tab_crop": "crop", "tab_stitch": "stitch", "tab_slice": "slice", "drop_images": "Click to select images (multiple allowed)<br>or drag images here", "drop_one": "Click to select one image<br>or drag images here", "fmt_label": "Target format:", "quality_label": "Quality:", "go_convert": "Start conversion", "go_process": "Start processing", "go_crop": "Crop and generate", "go_stitch": "Start stitching", "go_slice": "Start slicing", "cp_mode_label": "Compression method:", "cp_mode_q": "By quality", "cp_mode_t": "Shrink to target size", "cp_target_label": "Target size (KB):", "cp_line": "{name}：{from} → {to}", "done_count": "Done: processed {count} files", "error_prefix": "Error: {msg}", "rs_preset_label": "Quick presets:", "rs_preset_none": "None", "rs_w1440": "Width 1440 (aspect ratio)", "rs_w1080": "Width 1080 (aspect ratio)", "rs_w720": "Width 720 (aspect ratio)", "rs_half": "Shrink by half", "rs_double": "Enlarge by 2", "rs_w_label": "Width (px):", "rs_h_label": "Height (px):", "rs_lock": "Lock aspect ratio", "rs_need_size": "Please fill in target width or height first", "cr_ratio_label": "Crop ratio:", "cr_ratio_free": "Free (any ratio)", "cr_pos_label": "Position:", "pos_center": "Center", "pos_top": "Top", "pos_bottom": "Bottom", "pos_left": "Left", "pos_right": "Right", "cr_info": "{w} × {h} px · {size}", "cr_need_ratio": "Please select a crop ratio first", "cr_drag_hint": "Drag the frame to move it, drag the corner squares to resize; with a ratio selected the frame keeps that ratio.", "st_dir_label": "Stitch direction:", "dir_v": "Vertical (stack vertically)", "dir_h": "Horizontal (arrange side by side)", "drag_hint": "You can drag to reorder; also you can select one image first, then click on the target position to move it there.", "clear_img": "Remove image", "st_base_label": "Size:", "st_base_max": "Match largest (upscale small)", "st_base_min": "Match smallest (downscale large)", "st_base_none": "Original size (no scaling)", "st_align_label": "Align:", "st_align_center": "Center", "st_align_start": "Left / Top", "st_align_end": "Right / Bottom", "sl_pages_label": "By pages:", "sl_pages_any": "Not set", "sl_will_cut": "Will cut into {count} pages (dashed lines on the preview show the cuts)", "st_gap_label": "Gap (px):", "st_bg_label": "Background:", "st_bg_white": "White", "st_bg_black": "Black", "st_bg_trans": "Transparent", "sl_mode_label": "Cut mode:", "sl_mode_eq": "Equal height", "sl_mode_smart": "Smart (cut at blank rows)", "sl_pageh_label": "Page height (px):", "sl_overlap_label": "Overlap (px):", "sl_hint": "Overlap lets adjacent pages share a small section of the image, preventing cuts in the middle of text; if you fear cutting off content, set 30–60.", "sl_done": "Done: cut into {count} pages", "download": "Download", "zip_all": "Download all as ZIP", "footer": "All processing is done locally; no server receives your images."} };
 let lang = localStorage.getItem('yukipix-lang') || 'zh';
 function T(key, params) {
   let s = (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
@@ -285,17 +311,24 @@ function renderResults(el, files) {
   files.forEach(f => {
     const row = document.createElement('div');
     row.className = 'ritem';
+    const url = URL.createObjectURL(f.blob);
+    const thumb = document.createElement('img');
+    thumb.src = url;
+    thumb.style.cssText = 'height:54px;max-width:120px;object-fit:contain;border-radius:6px;border:1px solid #e2eef7;background:#fff;';
     const nm = document.createElement('span');
     nm.textContent = f.name;
+    const dim = document.createElement('span');
+    dim.style.color = '#8aa3b5';
+    thumb.onload = () => { dim.textContent = thumb.naturalWidth + ' × ' + thumb.naturalHeight; };
     const sz = document.createElement('span');
     sz.style.color = '#8aa3b5';
     sz.textContent = fmt(f.blob.size);
     const a = document.createElement('a');
     a.className = 'dl';
     a.textContent = T('download');
-    a.href = URL.createObjectURL(f.blob);
+    a.href = url;
     a.download = f.name;
-    row.append(nm, sz, a);
+    row.append(thumb, nm, dim, sz, a);
     el.appendChild(row);
   });
   if (files.length > 1) {
@@ -558,7 +591,8 @@ document.querySelectorAll('.tab').forEach(t => {
         }
         const name = baseOf(item.file) + '-min.' + outExt;
         out.push({ name, blob });
-        logger('cpLog').say(T('cp_line', { name: item.file.name, from: fmt(item.file.size), to: fmt(blob.size) }));
+        const pct = Math.round((1 - blob.size / item.file.size) * 100);
+        logger('cpLog').say(T('cp_line', { name: item.file.name, from: fmt(item.file.size), to: fmt(blob.size) }) + ' (' + (pct >= 0 ? '-' : '+') + Math.abs(pct) + '%)');
       } catch (e) {
         logger('cpLog').say(T('error_prefix', { msg: item.file.name + ': ' + e.message }), true);
       }
@@ -921,7 +955,39 @@ document.querySelectorAll('.tab').forEach(t => {
     const slGo = document.getElementById('slGo');
     const slLog = document.getElementById('slLog');
     const slResults = document.getElementById('slResults');
+    const slStage = document.getElementById('slStage');
+    const slLines = document.getElementById('slLines');
+    const slWill = document.getElementById('slWill');
+    const slPages = document.getElementById('slPages');
     const log = logger('slLog');
+
+    function currentCuts() {
+        const H = cur.bmp.height;
+        const pageH = Math.max(100, parseInt(slPageH.value) || 1200);
+        if (slMode.value === 'smart') return pickSmartCuts(rowContentScores(cur.bmp), pageH);
+        const cuts = [];
+        for (let y = pageH; y < H; y += pageH) cuts.push(y);
+        return cuts;
+    }
+    function refreshCuts() {
+        if (!cur) return;
+        const cuts = currentCuts();
+        slLines.innerHTML = '';
+        cuts.forEach(function(y) {
+            const d = document.createElement('div');
+            d.className = 'cutLine';
+            d.style.top = (y / cur.bmp.height * 100) + '%';
+            slLines.appendChild(d);
+        });
+        slWill.textContent = T('sl_will_cut', { count: cuts.length + 1 });
+    }
+    slPageH.addEventListener('input', function() { slPages.value = ''; refreshCuts(); });
+    slMode.addEventListener('change', function() { refreshCuts(); });
+    slPages.addEventListener('change', function() {
+        if (!cur || !slPages.value) return;
+        slPageH.value = Math.ceil(cur.bmp.height / parseInt(slPages.value));
+        refreshCuts();
+    });
 
     async function loadOne(file) {
         if (cur) {
@@ -930,7 +996,10 @@ document.querySelectorAll('.tab').forEach(t => {
         const bmp = await loadBitmap(file);
         cur = { file, url: URL.createObjectURL(file), bmp };
         slPreview.src = cur.url;
+        slStage.hidden = false;
         document.getElementById('slClearRow').hidden = false;
+        if (slPages.value && cur) slPageH.value = Math.ceil(cur.bmp.height / parseInt(slPages.value));
+        refreshCuts();
         slInfo.textContent = T('cr_info', { w: bmp.width, h: bmp.height, size: fmt(file.size) });
         slGo.disabled = false;
     }
@@ -963,6 +1032,9 @@ document.querySelectorAll('.tab').forEach(t => {
         if (cur) URL.revokeObjectURL(cur.url);
         cur = null;
         slPreview.removeAttribute('src');
+        slStage.hidden = true;
+        slLines.innerHTML = '';
+        slWill.textContent = '';
         document.getElementById('slClearRow').hidden = true;
         slInfo.textContent = '';
         slResults.innerHTML = '';
@@ -980,6 +1052,8 @@ const stDir = document.getElementById('stDir');
 const stFmt = document.getElementById('stFmt');
 const stBase = document.getElementById('stBase');
 const stAlign = document.getElementById('stAlign');
+const stGap = document.getElementById('stGap');
+const stBg = document.getElementById('stBg');
 const stGo = document.getElementById('stGo');
 const stLog = document.getElementById('stLog');
 const log = logger('stLog');
@@ -1112,7 +1186,7 @@ stGo.addEventListener('click', async () => {
     for (const it of items) {
       bitmaps.push(await loadBitmap(it.file));
     }
-    let blob = await stitchBitmaps(bitmaps, stDir.value, { mode: stBase.value, align: stAlign.value });
+    let blob = await stitchBitmaps(bitmaps, stDir.value, { mode: stBase.value, align: stAlign.value, gap: Math.max(0, parseInt(stGap.value) || 0), bg: stBg.value === '' ? null : stBg.value });
     let ext = 'png';
     if (stFmt.value === 'image/jpeg') {
       const bmp = await createImageBitmap(blob);

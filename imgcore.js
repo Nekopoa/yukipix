@@ -134,6 +134,8 @@ async function stitchBitmaps(bitmaps, direction, opts) {
     if (!bitmaps.length) throw new Error('No bitmaps');
     const mode = (opts && opts.mode) || 'max';
     const align = (opts && opts.align) || 'start';
+    let gap = Math.max(0, (opts && opts.gap) || 0);
+    const bg = opts && opts.bg !== undefined ? opts.bg : '#fff';
     const off = (canvasLen, len) => align === 'center' ? Math.round((canvasLen - len) / 2) : (align === 'end' ? canvasLen - len : 0);
     if (direction === 'v') {
         const ws = bitmaps.map(b => b.width);
@@ -143,24 +145,24 @@ async function stitchBitmaps(bitmaps, direction, opts) {
             return { w: w, h: Math.round(b.height * (w / b.width)) };
         });
         let canvasW = mode === 'none' ? Math.max(...scaled.map(s => s.w)) : targetW;
-        let totalH = scaled.reduce((a, s) => a + s.h, 0);
+        let totalH = scaled.reduce((a, s) => a + s.h, 0) + gap * (scaled.length - 1);
         if (totalH > 16000) {
             const f = 16000 / totalH;
             canvasW = Math.round(canvasW * f);
+            gap = Math.round(gap * f);
             scaled = scaled.map(s => ({ w: Math.round(s.w * f), h: Math.round(s.h * f) }));
-            totalH = scaled.reduce((a, s) => a + s.h, 0);
+            totalH = scaled.reduce((a, s) => a + s.h, 0) + gap * (scaled.length - 1);
         }
         const canvas = document.createElement('canvas');
         canvas.width = canvasW;
         canvas.height = totalH;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvasW, totalH);
+        if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, canvasW, totalH); }
         let y = 0;
         for (let i = 0; i < bitmaps.length; i++) {
             const s = scaled[i];
             ctx.drawImage(bitmaps[i], 0, 0, bitmaps[i].width, bitmaps[i].height, off(canvasW, s.w), y, s.w, s.h);
-            y += s.h;
+            y += s.h + gap;
         }
         return canvasToBlobP(canvas, 'image/png');
     } else {
@@ -171,24 +173,24 @@ async function stitchBitmaps(bitmaps, direction, opts) {
             return { w: Math.round(b.width * (h / b.height)), h: h };
         });
         let canvasH = mode === 'none' ? Math.max(...scaled.map(s => s.h)) : targetH;
-        let totalW = scaled.reduce((a, s) => a + s.w, 0);
+        let totalW = scaled.reduce((a, s) => a + s.w, 0) + gap * (scaled.length - 1);
         if (totalW > 16000) {
             const f = 16000 / totalW;
             canvasH = Math.round(canvasH * f);
+            gap = Math.round(gap * f);
             scaled = scaled.map(s => ({ w: Math.round(s.w * f), h: Math.round(s.h * f) }));
-            totalW = scaled.reduce((a, s) => a + s.w, 0);
+            totalW = scaled.reduce((a, s) => a + s.w, 0) + gap * (scaled.length - 1);
         }
         const canvas = document.createElement('canvas');
         canvas.width = totalW;
         canvas.height = canvasH;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, totalW, canvasH);
+        if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, totalW, canvasH); }
         let x = 0;
         for (let i = 0; i < bitmaps.length; i++) {
             const s = scaled[i];
             ctx.drawImage(bitmaps[i], 0, 0, bitmaps[i].width, bitmaps[i].height, x, off(canvasH, s.h), s.w, s.h);
-            x += s.w;
+            x += s.w + gap;
         }
         return canvasToBlobP(canvas, 'image/png');
     }
