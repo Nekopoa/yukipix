@@ -1,5 +1,5 @@
-const CACHE = 'yukipix-v16';
-const CORE = ['./', './index.html', './imgcore.js?v=160', './sort.js?v=160', './vendor/jszip.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'yukipix-v17';
+const CORE = ['./', './index.html', './imgcore.js?v=170', './sort.js?v=170', './vendor/jszip.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
