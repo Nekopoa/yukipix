@@ -130,76 +130,71 @@ async function sliceBitmap(bitmap, pageH, overlap) {
 }
 
 // 6. stitchBitmaps
-async function stitchBitmaps(bitmaps, direction) {
+async function stitchBitmaps(bitmaps, direction, opts) {
     if (!bitmaps.length) throw new Error('No bitmaps');
+    const mode = (opts && opts.mode) || 'max';
+    const align = (opts && opts.align) || 'start';
+    const off = (canvasLen, len) => align === 'center' ? Math.round((canvasLen - len) / 2) : (align === 'end' ? canvasLen - len : 0);
     if (direction === 'v') {
-        let maxW = 0;
-        for (const b of bitmaps) if (b.width > maxW) maxW = b.width;
-        let totalH = 0;
-        const scaledHeights = [];
-        for (const b of bitmaps) {
-            const scale = maxW / b.width;
-            const h = Math.round(b.height * scale);
-            scaledHeights.push(h);
-            totalH += h;
-        }
+        const ws = bitmaps.map(b => b.width);
+        const targetW = mode === 'min' ? Math.min(...ws) : Math.max(...ws);
+        let scaled = bitmaps.map(b => {
+            const w = mode === 'none' ? b.width : targetW;
+            return { w: w, h: Math.round(b.height * (w / b.width)) };
+        });
+        let canvasW = mode === 'none' ? Math.max(...scaled.map(s => s.w)) : targetW;
+        let totalH = scaled.reduce((a, s) => a + s.h, 0);
         if (totalH > 16000) {
-            const factor = 16000 / totalH;
-            maxW = Math.round(maxW * factor);
-            for (let i = 0; i < scaledHeights.length; i++) {
-                scaledHeights[i] = Math.round(scaledHeights[i] * factor);
-            }
-            totalH = 16000;
+            const f = 16000 / totalH;
+            canvasW = Math.round(canvasW * f);
+            scaled = scaled.map(s => ({ w: Math.round(s.w * f), h: Math.round(s.h * f) }));
+            totalH = scaled.reduce((a, s) => a + s.h, 0);
         }
         const canvas = document.createElement('canvas');
-        canvas.width = maxW;
+        canvas.width = canvasW;
         canvas.height = totalH;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, maxW, totalH);
+        ctx.fillRect(0, 0, canvasW, totalH);
         let y = 0;
         for (let i = 0; i < bitmaps.length; i++) {
-            const b = bitmaps[i];
-            const h = scaledHeights[i];
-            ctx.drawImage(b, 0, 0, b.width, b.height, 0, y, maxW, h);
-            y += h;
+            const s = scaled[i];
+            ctx.drawImage(bitmaps[i], 0, 0, bitmaps[i].width, bitmaps[i].height, off(canvasW, s.w), y, s.w, s.h);
+            y += s.h;
         }
         return canvasToBlobP(canvas, 'image/png');
-    } else { // 'h'
-        let maxH = 0;
-        for (const b of bitmaps) if (b.height > maxH) maxH = b.height;
-        let totalW = 0;
-        const scaledWidths = [];
-        for (const b of bitmaps) {
-            const scale = maxH / b.height;
-            const w = Math.round(b.width * scale);
-            scaledWidths.push(w);
-            totalW += w;
-        }
+    } else {
+        const hs = bitmaps.map(b => b.height);
+        const targetH = mode === 'min' ? Math.min(...hs) : Math.max(...hs);
+        let scaled = bitmaps.map(b => {
+            const h = mode === 'none' ? b.height : targetH;
+            return { w: Math.round(b.width * (h / b.height)), h: h };
+        });
+        let canvasH = mode === 'none' ? Math.max(...scaled.map(s => s.h)) : targetH;
+        let totalW = scaled.reduce((a, s) => a + s.w, 0);
         if (totalW > 16000) {
-            const factor = 16000 / totalW;
-            maxH = Math.round(maxH * factor);
-            for (let i = 0; i < scaledWidths.length; i++) {
-                scaledWidths[i] = Math.round(scaledWidths[i] * factor);
-            }
-            totalW = 16000;
+            const f = 16000 / totalW;
+            canvasH = Math.round(canvasH * f);
+            scaled = scaled.map(s => ({ w: Math.round(s.w * f), h: Math.round(s.h * f) }));
+            totalW = scaled.reduce((a, s) => a + s.w, 0);
         }
         const canvas = document.createElement('canvas');
         canvas.width = totalW;
-        canvas.height = maxH;
+        canvas.height = canvasH;
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, totalW, maxH);
+        ctx.fillRect(0, 0, totalW, canvasH);
         let x = 0;
         for (let i = 0; i < bitmaps.length; i++) {
-            const b = bitmaps[i];
-            const w = scaledWidths[i];
-            ctx.drawImage(b, 0, 0, b.width, b.height, x, 0, w, maxH);
-            x += w;
+            const s = scaled[i];
+            ctx.drawImage(bitmaps[i], 0, 0, bitmaps[i].width, bitmaps[i].height, x, off(canvasH, s.h), s.w, s.h);
+            x += s.w;
         }
         return canvasToBlobP(canvas, 'image/png');
     }
-}function rowContentScores(bitmap) {
+}
+
+function rowContentScores(bitmap) {
   const H = bitmap.height;
   const W = Math.min(bitmap.width, 160);
   const scores = new Float32Array(H);
